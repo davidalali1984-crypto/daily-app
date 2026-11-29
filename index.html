@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f3ed">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="DAILY">
+  <meta name="description" content="Ton magazine personnel de découvertes.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <title>DAILY. | Your daily dose of discovery</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="DAILY accueil">DAILY<span>.</span><small>YOUR DAILY DOSE OF DISCOVERY</small></a>
+      <button class="icon-button" id="profileBtn" aria-label="Profil">◉</button>
+    </header>
+
+    <main>
+      <section class="greeting">
+        <div>
+          <p class="eyebrow" id="todayLabel">TON ÉDITION DU JOUR</p>
+          <h1>Bonjour David<span>.</span></h1>
+          <p class="muted">Un peu de curiosité dans ta journée.</p>
+        </div>
+        <div class="edition">ÉDITION<br><b>001</b></div>
+      </section>
+
+      <section class="hero">
+        <div class="hero-copy">
+          <span class="pill pill-light">THE DAILY EDIT</span>
+          <h2>Curieux de tout.<br>Inspiré chaque jour.</h2>
+          <p>Food, tech, design, culture et découvertes. Ton monde, soigneusement sélectionné.</p>
+          <a href="#discover" class="hero-link">Explorer l'édition <span>↘</span></a>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="art-circle"></div><div class="art-orbit"></div>
+          <div class="art-label">IDEAS<br>IN MOTION</div>
+        </div>
+      </section>
+
+      <section class="search-wrap">
+        <span>⌕</span>
+        <input id="searchInput" type="search" placeholder="Rechercher une idée, une adresse…" autocomplete="off">
+        <button id="clearSearch" class="clear-search" aria-label="Effacer">×</button>
+      </section>
+
+      <nav class="main-tabs" aria-label="Navigation principale">
+        <button class="tab active" data-tab="feed">Pour toi</button>
+        <button class="tab" data-tab="explore">Explorer</button>
+        <button class="tab" data-tab="saved">Favoris <span id="savedCount">0</span></button>
+      </nav>
+
+      <section id="discover" class="categories" aria-label="Catégories">
+        <div class="section-heading"><span class="eyebrow">TES UNIVERS</span><span class="muted tiny">7 RUBRIQUES</span></div>
+        <div class="chips" id="categoryChips">
+          <button class="chip active" data-category="Tout">Tout</button>
+          <button class="chip" data-category="Food">Food</button>
+          <button class="chip" data-category="Paris">Paris</button>
+          <button class="chip" data-category="Tech">Tech & IA</button>
+          <button class="chip" data-category="Design">Design</button>
+          <button class="chip" data-category="Business">Business</button>
+          <button class="chip" data-category="Voyage">Voyage</button>
+          <button class="chip" data-category="Culture">Culture</button>
+        </div>
+      </section>
+
+      <section class="feed-section">
+        <div class="section-heading">
+          <h2 id="feedTitle">À la une</h2>
+          <span class="muted tiny" id="itemCount">7 DÉCOUVERTES</span>
+        </div>
+        <div id="featured"></div>
+        <div class="article-grid" id="articleGrid"></div>
+        <div id="emptyState" class="empty-state hidden">
+          <div class="empty-icon">✳</div>
+          <h3>Rien à afficher ici</h3>
+          <p>Essaie une autre recherche ou explore une rubrique différente.</p>
+          <button class="text-button" id="resetFilters">Réinitialiser</button>
+        </div>
+      </section>
+
+      <section class="quote-card">
+        <span class="pill pill-green">DAILY DISCOVERY</span>
+        <h2>Une curiosité par jour change la perspective.</h2>
+        <p>Collectionne les idées, les lieux et les inspirations qui te donnent envie d'aller plus loin.</p>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Navigation mobile">
+      <button class="bottom-item selected" data-tab="feed"><span>⌂</span>Accueil</button>
+      <button class="bottom-item" data-tab="explore"><span>⌕</span>Explorer</button>
+      <button class="bottom-item" data-tab="saved"><span>♡</span>Favoris</button>
+    </nav>
+    <footer>DAILY. <span>·</span> PROTOTYPE PERSONNEL</footer>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
