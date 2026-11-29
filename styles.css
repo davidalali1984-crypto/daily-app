@@ -19,3 +19,10 @@ footer{text-align:center;padding:28px 0 8px;color:#999a92;font-size:9px;letter-s
 .toast{position:fixed;z-index:10;bottom:85px;left:50%;transform:translate(-50%,15px);background:#20242b;color:white;padding:11px 16px;border-radius:30px;font-size:11px;opacity:0;pointer-events:none;transition:.25s}.toast.show{opacity:1;transform:translate(-50%,0)}
 @media(min-width:600px){.app-shell{padding-left:32px;padding-right:32px}.hero{min-height:290px}.visual{height:210px}.article-card .visual{height:145px}}
 @media(max-width:370px){.app-shell{padding-left:15px;padding-right:15px}.hero{padding:19px}.hero-copy{max-width:78%}.hero-art{right:-75px}.greeting h1{font-size:26px}.article-grid{gap:9px}.article-content{padding:10px}}
+
+/* Actualités RSS */
+.feed-status{font-size:.82rem;color:#77756d;padding:12px 14px;background:#eeece5;border-radius:12px;margin:10px 0 16px}
+.article-image{width:100%;aspect-ratio:16/9;background:#e8e3d8 center/cover no-repeat}
+.article-card .article-image{aspect-ratio:16/10}
+.feature-card .article-image{aspect-ratio:16/9}
+.article-card .article-image,.feature-card .article-image{border-radius:0}
