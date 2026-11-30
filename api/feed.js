@@ -19,12 +19,6 @@ function decode(value = "") {
     .replace(/&#39;|&apos;/g, "'")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
-    .replace(/&#(\d+);/g, (_, n) =>
-      String.fromCodePoint(Number(n))
-    )
-    .replace(/&#x([0-9a-f]+);/gi, (_, n) =>
-      String.fromCodePoint(parseInt(n, 16))
-    )
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -37,14 +31,63 @@ function tag(block, name) {
   return match ? decode(match[1]) : "";
 }
 
-function imageFrom(block) {
-  const media = block.match(
-    /<(?:media:content|media:thumbnail|enclosure)[^>]*url=["']([^"']+)["']/i
-  );
-  if (media) return media[1];
+function imageFromRSS(block) {
+  const patterns = [
+    /<(?:media:content|media:thumbnail|enclosure)[^>]*url=["']([^"']+)["']/i,
+    /<itunes:image[^>]*href=["']([^"']+)["']/i,
+    /<img[^>]+src=["']([^"']+)["']/i
+  ];
 
-  const html = block.match(/<img[^>]+src=["']([^"']+)["']/i);
-  return html ? html[1] : "";
+  for (const pattern of patterns) {
+    const match = block.match(pattern);
+    if (match) return match[1];
+  }
+
+  return "";
+}
+
+function imageFromPage(html) {
+  const patterns = [
+    /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i,
+    /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i,
+    /<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i,
+    /<meta[^>]+content=["']([^"']+)["'][^>]+name=["']twitter:image["']/i
+  ];
+
+  for (const pattern of patterns) {
+    const match = html.match(pattern);
+    if (match) return match[1].replace(/&amp;/g, "&");
+  }
+
+  return "";
+}
+
+function validImage(url) {
+  try {
+    const parsed = new URL(url);
+    return ["http:", "https:"].includes(parsed.protocol) ? url : "";
+  } catch {
+    return "";
+  }
+}
+
+async function fetchPageImage(url) {
+  try {
+    const response = await fetch(url, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; DAILY/1.0)",
+        "Accept": "text/html"
+      },
+      signal: AbortSignal.timeout(5000)
+    });
+
+    if (!response.ok) return "";
+
+    const html = await response.text();
+    return validImage(imageFromPage(html));
+  } catch {
+    return "";
+  }
 }
 
 function parseFeed(xml, source) {
@@ -67,48 +110,64 @@ function parseFeed(xml, source) {
       time: "ACTUALITÉ",
       source,
       url: link,
-      image: imageFrom(item),
+      image: validImage(imageFromRSS(item)),
       date: date || ""
     };
   }).filter(article => article.title && article.url);
 }
 
+async function loadSource(feed) {
+  try {
+    const response = await fetch(feed.url, {
+      headers: { "User-Agent": "DAILY-App/1.0" },
+      signal: AbortSignal.timeout(8000)
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const xml = await response.text();
+    const articles = parseFeed(xml, feed.source);
+
+    return { source: feed.source, articles };
+  } catch (error) {
+    return {
+      source: feed.source,
+      articles: [],
+      error: error.message
+    };
+  }
+}
+
 export default async function handler(req, res) {
-  res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");
-
-  const results = await Promise.all(
-    FEEDS.map(async feed => {
-      try {
-        const response = await fetch(feed.url, {
-          headers: { "User-Agent": "DAILY-App/1.0" }
-        });
-
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
-        }
-
-        const xml = await response.text();
-
-        return {
-          source: feed.source,
-          articles: parseFeed(xml, feed.source)
-        };
-      } catch (error) {
-        return {
-          source: feed.source,
-          articles: [],
-          error: error.message
-        };
-      }
-    })
+  res.setHeader(
+    "Cache-Control",
+    "s-maxage=300, stale-while-revalidate=600"
   );
 
-  const articles = results
+  const results = await Promise.all(FEEDS.map(loadSource));
+
+  let articles = results
     .flatMap(result => result.articles)
-    .sort((a, b) => {
-      return new Date(b.date || 0) - new Date(a.date || 0);
-    })
+    .sort((a, b) =>
+      new Date(b.date || 0) - new Date(a.date || 0)
+    )
     .slice(0, 40);
+
+  // Recherche de photos sur les pages des articles
+  // uniquement lorsque le flux RSS n'en fournit pas.
+  const missingImages = articles
+    .filter(article => !article.image)
+    .slice(0, 12);
+
+  const images = await Promise.all(
+    missingImages.map(article => fetchPageImage(article.url))
+  );
+
+  missingImages.forEach((article, index) => {
+    article.image = images[index] || "";
+  });
 
   res.status(200).json({
     articles,
@@ -118,4 +177,3 @@ export default async function handler(req, res) {
     }))
   });
 }
-
