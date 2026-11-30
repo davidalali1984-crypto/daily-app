@@ -100,7 +100,7 @@ function cleanDescription(text = "") {
       label: channel.name.toUpperCase(),
       source: channel.name,
       title,
-description: cleanDescription(description) || `Nouvelle vidéo de ${channel.name}.`,
+description: `Nouvelle vidéo de ${channel.name} à découvrir.`,
       image: thumbnail ? thumbnail[1] : `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
       url: `https://www.youtube.com/watch?v=${videoId}`,
       date: published,
