@@ -62,6 +62,20 @@ async function getChannelId(handle) {
 }
 
 async function getVideos(channel) {
+  
+function cleanDescription(text = "") {
+  return text
+    .replace(/https?:\/\/\S+/g, "")
+    .replace(/https?:/g, "")
+    .replace(/👉|👇|➡️|🔗/g, "")
+    .replace(/(ingrédients|ingredients)\s*:[\s\S]*/i, "")
+    .replace(/(mon nouveau livre|livre disponible|lien en bio)[\s\S]*/i, "")
+    .replace(/[#@][\w]+/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 160);
+}
+
   const channelId = await getChannelId(channel.handle);
   const url = `https://www.youtube.com/feeds/videos.xml?channel_id=${channelId}`;
 
@@ -86,7 +100,7 @@ async function getVideos(channel) {
       label: channel.name.toUpperCase(),
       source: channel.name,
       title,
-      description: description.slice(0, 180) || `Nouvelle vidéo de ${channel.name}.`,
+description: cleanDescription(description) || `Nouvelle vidéo de ${channel.name}.`,
       image: thumbnail ? thumbnail[1] : `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
       url: `https://www.youtube.com/watch?v=${videoId}`,
       date: published,
