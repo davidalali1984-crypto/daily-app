@@ -54,6 +54,18 @@ $("#searchInput").addEventListener("input",e=>{query=e.target.value;$("#clearSea
 $("#clearSearch").addEventListener("click",()=>{$("#searchInput").value="";query="";$("#clearSearch").style.display="none";render()});
 $("#resetFilters").addEventListener("click",()=>{category="Tout";query="";tab="feed";$("#searchInput").value="";$("#clearSearch").style.display="none";render()});
 $("#profileBtn").addEventListener("click",()=>toast("Les préférences personnalisées arrivent dans une prochaine version."));
+$("#refreshBtn").addEventListener("click", async () => {
+  const button = $("#refreshBtn");
+  button.disabled = true;
+  button.textContent = "↻";
+  toast("Actualisation des actualités…");
+
+  await loadTechFeed();
+
+  button.disabled = false;
+  button.textContent = "↻";
+  toast("Actualités actualisées !");
+});
 const date=new Intl.DateTimeFormat("fr-FR",{weekday:"long",day:"numeric",month:"long"}).format(new Date());
 $("#todayLabel").textContent=date.toLocaleUpperCase("fr-FR")+" · TON ÉDITION";
 persist();render();loadTechFeed();
