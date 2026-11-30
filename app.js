@@ -8,14 +8,14 @@ const demoArticles = [
 ];
 const $ = s => document.querySelector(s);
 const grid = $("#articleGrid"), featured = $("#featured"), empty = $("#emptyState");
-let liveTechArticles = [], feedState = "loading", feedErrors = [];
+let liveTechArticles = [], liveFoodVideos = [], feedState = "loading", feedErrors = [];
 let category = "Tout", tab = "feed", query = "";
 let saved = JSON.parse(localStorage.getItem("daily-saved") || "[]");
 let expanded = null;
 function persist(){localStorage.setItem("daily-saved",JSON.stringify(saved));$("#savedCount").textContent=saved.length}
 function toast(msg){const el=$("#toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),1800)}
 function escapeHTML(value=""){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function allArticles(){return [...liveTechArticles,...demoArticles]}
+function allArticles(){return [...liveTechArticles,...liveFoodVideos,...demoArticles]}
 function card(a,large=false){
  const isSaved=saved.includes(a.id);
  const visual = a.image ? `<div class="article-image" style="background-image:url('${escapeHTML(a.image)}')" role="img" aria-label="Illustration de l'article"></div>` : `<div class="visual visual-${escapeHTML(a.visual||"tech")}" role="img" aria-label="Illustration de la rubrique ${escapeHTML(a.category)}"></div>`;
@@ -48,6 +48,18 @@ async function loadTechFeed(){
  if(status){status.textContent=feedState==="ready"?`${liveTechArticles.length} articles tech chargés depuis iPhoneAddict et KultureGeek` : feedState==="loading"?"Chargement des actualités…":"Flux indisponibles pour le moment. Réessaie dans un instant.";status.classList.toggle("hidden",feedState==="ready"||feedState==="loading")}
  render();
 }
+async function loadFoodVideos(){
+  try{
+    const response = await fetch("/api/food", {cache:"no-store"});
+    if(!response.ok) throw new Error("Flux Food indisponible");
+    const data = await response.json();
+    liveFoodVideos = data.articles || [];
+  }catch(error){
+    console.error("Erreur vidéos Food :", error);
+  }
+  render();
+}
+
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.tab;render();window.scrollTo({top:0,behavior:"smooth"})}));
 document.querySelectorAll("[data-category]").forEach(b=>b.addEventListener("click",()=>{category=b.dataset.category;tab="explore";render()}));
 $("#searchInput").addEventListener("input",e=>{query=e.target.value;$("#clearSearch").style.display=query?"block":"none";render()});
@@ -60,7 +72,7 @@ $("#refreshBtn").addEventListener("click", async () => {
   button.textContent = "↻";
   toast("Actualisation des actualités…");
 
-  await loadTechFeed();
+await Promise.all([loadTechFeed(), loadFoodVideos()]);
 
   button.disabled = false;
   button.textContent = "↻";
@@ -68,5 +80,5 @@ $("#refreshBtn").addEventListener("click", async () => {
 });
 const date=new Intl.DateTimeFormat("fr-FR",{weekday:"long",day:"numeric",month:"long"}).format(new Date());
 $("#todayLabel").textContent=date.toLocaleUpperCase("fr-FR")+" · TON ÉDITION";
-persist();render();loadTechFeed();
+persist();render();loadTechFeed();loadFoodVideos();
 if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
