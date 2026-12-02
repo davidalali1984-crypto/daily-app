@@ -76,6 +76,8 @@ document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()
   const search=$("#searchInput");
   search.focus({preventScroll:true});
   search.scrollIntoView({behavior:"smooth",block:"center"});
+ }else if(b.classList.contains("bottom-item")&&tab==="saved"){
+  $(".feed-section").scrollIntoView({behavior:"smooth",block:"start"});
  }else{
   window.scrollTo({top:0,behavior:"smooth"});
  }
