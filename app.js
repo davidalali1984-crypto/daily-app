@@ -69,7 +69,17 @@ async function loadFoodVideos(){
   render();
 }
 
-document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.tab;render();window.scrollTo({top:0,behavior:"smooth"})}));
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{
+ tab=b.dataset.tab;
+ render();
+ if(b.classList.contains("bottom-item")&&tab==="explore"){
+  const search=$("#searchInput");
+  search.focus({preventScroll:true});
+  search.scrollIntoView({behavior:"smooth",block:"center"});
+ }else{
+  window.scrollTo({top:0,behavior:"smooth"});
+ }
+}));
 
 document.querySelectorAll("[data-category]").forEach(b=>b.addEventListener("click",()=>{category=b.dataset.category;creator="Tout";tab="explore";render()}));
 document.querySelectorAll("[data-creator]").forEach(b=>b.addEventListener("click",()=>{creator=b.dataset.creator;render()}));
