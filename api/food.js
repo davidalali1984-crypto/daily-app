@@ -9,6 +9,11 @@ const CHANNELS = [
     handle: "mr.nouilles"
   },
   {
+    name: "Philippe Etchebest",
+    handle: "ChefEtchebest",
+    channelId: "UCO5U-JvGcz9B6ZoWvW77Tng"
+  },
+  {
     name: "LoulouKitchen",
     handle: "louloukitchen"
   },
