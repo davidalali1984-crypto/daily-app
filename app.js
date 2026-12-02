@@ -12,6 +12,7 @@ let liveTechArticles = [], liveFoodVideos = [], feedState = "loading", feedError
 let category = "Tout", tab = "feed", query = "";
 let saved = JSON.parse(localStorage.getItem("daily-saved") || "[]");
 let expanded = null;
+let creator = "Tout";
 function persist(){localStorage.setItem("daily-saved",JSON.stringify(saved));$("#savedCount").textContent=saved.length}
 function toast(msg){const el=$("#toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),1800)}
 function escapeHTML(value=""){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -24,7 +25,7 @@ const readAction = a.url ? `<a class="text-button read-more" href="${escapeHTML(
 }
 function render(){
  const q=query.toLocaleLowerCase("fr"), articles=allArticles();
- let list=articles.filter(a=>(category==="Tout"||a.category===category)&&(tab!=="saved"||saved.includes(a.id))&&[a.title,a.description,a.label,a.category,a.source||""].join(" ").toLocaleLowerCase("fr").includes(q));
+let list=articles.filter(a=>(category==="Tout"||a.category===category)&&(creator==="Tout"||(creator==="François-Régis Gaudry"?a.source==="France Inter":a.source===creator))&&(tab!=="saved"||saved.includes(a.id))&&[a.title,a.description,a.label,a.category,a.source||""].join(" ").toLocaleLowerCase("fr").includes(q));
  $("#feedTitle").textContent=tab==="saved"?"Tes favoris":tab==="explore"?"Explorer les univers":"À la une";
  $("#itemCount").textContent=`${list.length} ${list.length>1?"DÉCOUVERTES":"DÉCOUVERTE"}`;
  featured.innerHTML="";grid.innerHTML="";
@@ -34,6 +35,8 @@ function render(){
  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
  document.querySelectorAll(".bottom-item").forEach(b=>b.classList.toggle("selected",b.dataset.tab===tab));
  document.querySelectorAll(".chip").forEach(b=>b.classList.toggle("active",b.dataset.category===category));
+ $("#foodCreators").classList.toggle("hidden",category!=="Food"||tab==="saved");
+document.querySelectorAll("[data-creator]").forEach(b=>b.classList.toggle("active",b.dataset.creator===creator));
  document.querySelectorAll("[data-save]").forEach(b=>b.addEventListener("click",()=>toggleSave(b.dataset.save)));
  document.querySelectorAll("[data-read]").forEach(b=>b.addEventListener("click",()=>{expanded=expanded===b.dataset.read?null:b.dataset.read;render()}));
 }
@@ -61,7 +64,9 @@ async function loadFoodVideos(){
 }
 
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.tab;render();window.scrollTo({top:0,behavior:"smooth"})}));
-document.querySelectorAll("[data-category]").forEach(b=>b.addEventListener("click",()=>{category=b.dataset.category;tab="explore";render()}));
+
+document.querySelectorAll("[data-category]").forEach(b=>b.addEventListener("click",()=>{category=b.dataset.category;creator="Tout";tab="explore";render()}));
+document.querySelectorAll("[data-creator]").forEach(b=>b.addEventListener("click",()=>{creator=b.dataset.creator;render()}));
 $("#searchInput").addEventListener("input",e=>{query=e.target.value;$("#clearSearch").style.display=query?"block":"none";render()});
 $("#clearSearch").addEventListener("click",()=>{$("#searchInput").value="";query="";$("#clearSearch").style.display="none";render()});
 $("#resetFilters").addEventListener("click",()=>{category="Tout";query="";tab="feed";$("#searchInput").value="";$("#clearSearch").style.display="none";render()});
