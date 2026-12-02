@@ -26,6 +26,12 @@ const readAction = a.url ? `<a class="text-button read-more" href="${escapeHTML(
 function render(){
  const q=query.toLocaleLowerCase("fr"), articles=allArticles();
 let list=articles.filter(a=>(category==="Tout"||a.category===category)&&(creator==="Tout"||(creator==="François-Régis Gaudry"?(a.creator===creator||a.source==="France Inter"):a.source===creator))&&(tab!=="saved"||saved.includes(a.id))&&[a.title,a.description,a.label,a.category,a.source||""].join(" ").toLocaleLowerCase("fr").includes(q));
+if(category==="Food"&&creator==="Tout"&&tab!=="saved"&&!q){
+ const featuredCreators=["Whoogy's","François-Régis Gaudry","Mr Nouilles","LoulouKitchen"];
+ const firstByCreator=featuredCreators.map(name=>list.find(article=>article.source===name||article.creator===name)).filter(Boolean);
+ const featuredIds=new Set(firstByCreator.map(article=>article.id));
+ list=[...firstByCreator,...list.filter(article=>!featuredIds.has(article.id))];
+}
  $("#feedTitle").textContent=tab==="saved"?"Tes favoris":tab==="explore"?"Explorer les univers":"À la une";
  $("#itemCount").textContent=`${list.length} ${list.length>1?"DÉCOUVERTES":"DÉCOUVERTE"}`;
  featured.innerHTML="";grid.innerHTML="";
