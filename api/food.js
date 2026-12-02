@@ -100,7 +100,8 @@ function cleanDescription(text = "") {
       label: channel.name.toUpperCase(),
       source: channel.name,
       title,
-description: `Nouvelle vidéo de ${channel.name} à découvrir.`,
+      description: `Nouvelle vidéo de ${channel.name} à découvrir.`,
+      searchText: description,
       image: thumbnail ? thumbnail[1] : `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
       url: `https://www.youtube.com/watch?v=${videoId}`,
       date: published,
@@ -120,8 +121,8 @@ export default async function handler(req, res) {
 
         if (channel.filter) {
           return videos.filter(video =>
-            `${video.title} ${video.description}`.toLowerCase().includes(channel.filter)
-          );
+            `${video.title} ${video.searchText || ""}`.toLowerCase().includes(channel.filter)
+          ).map(({ searchText, ...video }) => video);
         }
 
         return videos;
