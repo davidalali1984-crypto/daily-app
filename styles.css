@@ -70,3 +70,4 @@ body{background:radial-gradient(circle at 8% 8%,#dce8f4 0,transparent 28%),radia
 @media(max-width:600px){.topbar{margin:0 -8px;padding:0 14px}.food-creators .chip{font-size:13px;padding:9px 13px}.categories{padding-top:27px}.app-shell{padding-bottom:125px}}
 @media(prefers-reduced-transparency:reduce){.topbar,.search-wrap,.main-tabs,.bottom-nav,.icon-button,.chip,.tab.active{background:#f4f8f8;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+.feed-section{scroll-margin-top:110px}
