@@ -15,9 +15,37 @@ const CHANNELS = [
   {
     name: "France Inter",
     handle: "FranceInter",
+    channelId: "UCJldRgT_D7Am-ErRHQZ90uw",
     filter: "gaudry"
   }
 ];
+
+const PODCASTS = [
+  { name: "Le marché de François-Régis Gaudry", url: "https://radiofrance-podcast.net/podcast09/podcast_14440b39-baff-410c-8897-3b2833f3d502.xml" },
+  { name: "On va déguster", url: "https://radiofrance-podcast.net/podcast09/podcast_bc42377a-4654-4428-98df-1d16b748e580.xml" }
+];
+
+async function getPodcasts(feed) {
+  const response = await fetch(feed.url, { signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw new Error(`Flux podcast indisponible : ${response.status}`);
+  const xml = await response.text();
+  if (getTag(xml, "title") !== feed.name) throw new Error("Émission inattendue dans le flux");
+  const items = xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
+  return items.filter(item => /gaudry/i.test(getTag(item, "itunes:author"))).map(item => ({
+    id: `radiofrance-${getTag(item, "guid") || getTag(item, "link")}`,
+    category: "Food",
+    label: "FRANÇOIS-RÉGIS GAUDRY",
+    source: "France Inter",
+    creator: "François-Régis Gaudry",
+    title: getTag(item, "title"),
+    description: getTag(item, "description").split("Vous aimez ce podcast")[0].slice(0, 240),
+    image: decode((item.match(/<itunes:image[^>]*href="([^"]+)"/) || [])[1] || ""),
+    url: getTag(item, "link"),
+    date: getTag(item, "pubDate"),
+    time: "PODCAST",
+    type: "audio"
+  })).filter(item => item.title && item.url.startsWith("https://www.radiofrance.fr/")).slice(0, 15);
+}
 
 function decode(value = "") {
   return value
@@ -42,7 +70,8 @@ function getTag(block, name) {
 
 async function getChannelId(handle) {
   const response = await fetch(`https://www.youtube.com/@${handle}`, {
-    headers: { "User-Agent": "Mozilla/5.0" }
+    headers: { "User-Agent": "Mozilla/5.0" },
+    signal: AbortSignal.timeout(5000)
   });
 
   if (!response.ok) {
@@ -76,10 +105,10 @@ function cleanDescription(text = "") {
     .slice(0, 160);
 }
 
-  const channelId = await getChannelId(channel.handle);
+  const channelId = channel.channelId || await getChannelId(channel.handle);
   const url = `https://www.youtube.com/feeds/videos.xml?channel_id=${channelId}`;
 
-  const response = await fetch(url);
+  const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
   if (!response.ok) {
     throw new Error(`Flux vidéo indisponible : ${channel.name}`);
   }
@@ -115,31 +144,37 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "s-maxage=900, stale-while-revalidate=1800");
 
   const results = await Promise.all(
-    CHANNELS.map(async channel => {
+    [...CHANNELS, ...PODCASTS].map(async channel => {
       try {
+        if (channel.url) {
+          const articles = await getPodcasts(channel);
+          return { source: channel.name, articles };
+        }
         const videos = await getVideos(channel);
 
         if (channel.filter) {
-          return videos.filter(video =>
+          const articles = videos.filter(video =>
             `${video.title} ${video.searchText || ""}`.toLowerCase().includes(channel.filter)
-          ).map(({ searchText, ...video }) => video);
+          ).map(({ searchText, ...video }) => ({ ...video, creator: "François-Régis Gaudry", label: "FRANÇOIS-RÉGIS GAUDRY" }));
+          return { source: channel.name, articles, scanned: videos.length };
         }
 
-        return videos;
+        return { source: channel.name, articles: videos.map(({ searchText, ...video }) => video) };
       } catch (error) {
-        return [];
+        return { source: channel.name, articles: [], error: error.message };
       }
     })
   );
 
   const articles = results
-    .flat()
-    .sort((a, b) => new Date(b.date) - new Date(a.date))
-    .slice(0, 30);
+    .flatMap(result => result.articles)
+    .filter((article, index, all) => all.findIndex(other => other.id === article.id) === index)
+    .sort((a, b) => new Date(b.date) - new Date(a.date));
 
   return res.status(200).json({
     articles,
-    count: articles.length
+    count: articles.length,
+    sources: results.map(({ source, articles, error, scanned }) => ({ source, count: articles.length, error: error || null, scanned }))
   });
 }
 

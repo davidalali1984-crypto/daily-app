@@ -20,12 +20,12 @@ function allArticles(){return [...liveTechArticles,...liveFoodVideos,...demoArti
 function card(a,large=false){
  const isSaved=saved.includes(a.id);
  const visual = a.image ? `<div class="article-image" style="background-image:url('${escapeHTML(a.image)}')" role="img" aria-label="Illustration de l'article"></div>` : `<div class="visual visual-${escapeHTML(a.visual||"tech")}" role="img" aria-label="Illustration de la rubrique ${escapeHTML(a.category)}"></div>`;
-const readAction = a.url ? `<a class="text-button read-more" href="${escapeHTML(a.url)}" target="_blank" rel="noopener noreferrer">${a.type==="video"?"Voir la vidéo ↗":"Lire l'article ↗"}</a>` : `<button class="text-button read-more" data-read="${escapeHTML(a.id)}">${expanded===a.id?"Réduire":"Lire la découverte"} ↗</button>`;
+const readAction = a.url ? `<a class="text-button read-more" href="${escapeHTML(a.url)}" target="_blank" rel="noopener noreferrer">${a.type==="video"?"Voir la vidéo ↗":a.type==="audio"?"Écouter le podcast ↗":"Lire l'article ↗"}</a>` : `<button class="text-button read-more" data-read="${escapeHTML(a.id)}">${expanded===a.id?"Réduire":"Lire la découverte"} ↗</button>`;
  return `<article class="${large?"feature-card":"article-card"}">${visual}<div class="${large?"feature-content":"article-content"}"><div class="meta"><span>${escapeHTML(a.label)}</span><span class="read-time">${escapeHTML(a.time||"ACTUALITÉ")}</span></div><h3>${escapeHTML(a.title)}</h3><p>${escapeHTML(a.description)}</p>${expanded===a.id?`<p class="detail">${escapeHTML(a.detail||a.description)}</p>`:""}<div class="card-actions">${readAction}<button class="save-button ${isSaved?"saved":""}" data-save="${escapeHTML(a.id)}">${isSaved?"✓ Enregistré":"♡ Garder"}</button></div></div></article>`;
 }
 function render(){
  const q=query.toLocaleLowerCase("fr"), articles=allArticles();
-let list=articles.filter(a=>(category==="Tout"||a.category===category)&&(creator==="Tout"||(creator==="François-Régis Gaudry"?a.source==="France Inter":a.source===creator))&&(tab!=="saved"||saved.includes(a.id))&&[a.title,a.description,a.label,a.category,a.source||""].join(" ").toLocaleLowerCase("fr").includes(q));
+let list=articles.filter(a=>(category==="Tout"||a.category===category)&&(creator==="Tout"||(creator==="François-Régis Gaudry"?(a.creator===creator||a.source==="France Inter"):a.source===creator))&&(tab!=="saved"||saved.includes(a.id))&&[a.title,a.description,a.label,a.category,a.source||""].join(" ").toLocaleLowerCase("fr").includes(q));
  $("#feedTitle").textContent=tab==="saved"?"Tes favoris":tab==="explore"?"Explorer les univers":"À la une";
  $("#itemCount").textContent=`${list.length} ${list.length>1?"DÉCOUVERTES":"DÉCOUVERTE"}`;
  featured.innerHTML="";grid.innerHTML="";
