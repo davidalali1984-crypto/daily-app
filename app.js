@@ -49,12 +49,12 @@ document.querySelectorAll("[data-creator]").forEach(b=>b.classList.toggle("activ
 function toggleSave(id){saved=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];persist();render();toast(saved.includes(id)?"Ajouté à tes favoris":"Retiré des favoris")}
 async function loadTechFeed(){
  try{
-  const response=await fetch("/api/feed",{cache:"no-store"});
+  const response=await fetch("/api/feed?v=tech-20261203",{cache:"no-store"});
   if(!response.ok)throw new Error(`Erreur serveur (${response.status})`);
   const data=await response.json();liveTechArticles=data.articles||[];feedErrors=(data.sources||[]).filter(s=>s.error).map(s=>`${s.source}: ${s.error}`);feedState=liveTechArticles.length?"ready":"empty";
  }catch(error){feedState="error";feedErrors=[error.message]}
  const status=$("#feedStatus");
- if(status){status.textContent=feedState==="ready"?`${liveTechArticles.length} articles tech chargés depuis iPhoneAddict et KultureGeek` : feedState==="loading"?"Chargement des actualités…":"Flux indisponibles pour le moment. Réessaie dans un instant.";status.classList.toggle("hidden",feedState==="ready"||feedState==="loading")}
+ if(status){status.textContent=feedState==="ready"?`${liveTechArticles.length} articles Tech & IA chargés` : feedState==="loading"?"Chargement des actualités…":"Flux indisponibles pour le moment. Réessaie dans un instant.";status.classList.toggle("hidden",feedState==="ready"||feedState==="loading")}
  render();
 }
 async function loadFoodVideos(){
