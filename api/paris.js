@@ -14,6 +14,8 @@ function decode(value = "") {
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)))
+    .replace(/<[^>]*>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -103,7 +105,7 @@ async function loadBonbon() {
     entries.push({ url, date: tag(match[0], "lastmod") });
   }
   entries.sort((a, b) => new Date(b.date) - new Date(a.date));
-  return Promise.all(entries.slice(0, 12).map(async entry => {
+  return Promise.all(entries.slice(0, 16).map(async entry => {
     try {
       const page = await fetch(entry.url, { signal: AbortSignal.timeout(6000) });
       if (!page.ok) return null;
@@ -111,7 +113,8 @@ async function loadBonbon() {
       const title = decode((html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i) || [])[1] || "");
       const description = decode((html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i) || [])[1] || "").slice(0, 240);
       const image = decode((html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) || [])[1] || "");
-      return title ? {
+      const published = (html.match(/"datePublished":"([^"]+)"/) || [])[1];
+      return title && published ? {
         id: `paris-${entry.url}`,
         category: "Paris",
         label: "LE BONBON",
@@ -120,13 +123,13 @@ async function loadBonbon() {
         description,
         image: /^https:\/\//.test(image) ? image : "",
         url: entry.url,
-        date: (html.match(/"datePublished":"([^"]+)"/) || [])[1] || entry.date,
+        date: published,
         time: "À DÉCOUVRIR"
       } : null;
     } catch {
       return null;
     }
-  })).then(articles => articles.filter(Boolean));
+  })).then(articles => articles.filter(Boolean).slice(0, 12));
 }
 
 export default async function handler(req, res) {
