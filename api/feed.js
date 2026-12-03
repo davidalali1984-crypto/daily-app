@@ -7,6 +7,14 @@ const FEEDS = [
   {
     source: "KultureGeek",
     url: "https://feeds.feedburner.com/Kulturegeek?format=xml"
+  },
+  {
+    source: "Numerama",
+    url: "https://www.numerama.com/feed/"
+  },
+  {
+    source: "Frandroid",
+    url: "https://www.frandroid.com/feed/"
   }
 ];
 
@@ -19,6 +27,10 @@ function decode(value = "") {
     .replace(/&#39;|&apos;/g, "'")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)))
+    .replace(/<[^>]*>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -113,7 +125,10 @@ function parseFeed(xml, source) {
       image: validImage(imageFromRSS(item)),
       date: date || ""
     };
-  }).filter(article => article.title && article.url);
+  }).filter(article => article.title && article.url)
+    .filter(article => source !== "Numerama" || /^https:\/\/www\.numerama\.com\/(?:tech|cyberguerre)\//.test(article.url))
+    .filter(article => source !== "Frandroid" || !/^https:\/\/www\.frandroid\.com\/(?:bons-plans|guide-dachat|humanoid\/concours)\//.test(article.url))
+    .slice(0, 10);
 }
 
 async function loadSource(feed) {
