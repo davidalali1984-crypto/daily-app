@@ -2,6 +2,11 @@ const SOURCES = [
   { name: "Generation Voyage", url: "https://generationvoyage.fr/feed/", host: "generationvoyage.fr" },
   { name: "Le Figaro Voyage", url: "https://www.lefigaro.fr/rss/figaro_voyages.xml", host: "lefigaro.fr" }
 ];
+const DESTINATION_FEEDS = [
+  { destination: "Thaïlande", url: "https://generationvoyage.fr/?s=thailande&feed=rss2" },
+  { destination: "Japon", url: "https://generationvoyage.fr/?s=japon&feed=rss2" },
+  { destination: "États-Unis", url: "https://generationvoyage.fr/?s=etats-unis&feed=rss2" }
+];
 
 function decode(value = "") {
   return value
@@ -39,7 +44,7 @@ function destination(text) {
   return "Ailleurs";
 }
 
-function parse(xml, source) {
+function parse(xml, source, maxAgeDays = 180, limit = 15) {
   const items = xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
   return items.map(item => {
     const title = tag(item, "title");
@@ -52,26 +57,36 @@ function parse(xml, source) {
     const image = validUrl((item.match(/<media:content\b[^>]*url=["']([^"']+)["']/i) || [])[1] || "", source.name === "Generation Voyage" ? "cdn.generationvoyage.fr" : "i.f1g.fr");
     return {
       id: `travel-${url}`, category: "Voyage", label: source.name.toUpperCase(), source: source.name,
-      title, description, image, url, date, destination: destination(`${title} ${description}`), time: "À DÉCOUVRIR"
+      title, description, image, url, date, destination: source.destination || destination(`${title} ${description}`), time: "À DÉCOUVRIR"
     };
   }).filter(article => article.title && article.url && Number.isFinite(Date.parse(article.date)))
-    .filter(article => Date.now() - Date.parse(article.date) < 180 * 24 * 60 * 60 * 1000)
+    .filter(article => Date.now() - Date.parse(article.date) < maxAgeDays * 24 * 60 * 60 * 1000)
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
-    .slice(0, 15);
+    .slice(0, limit);
 }
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "s-maxage=900, stale-while-revalidate=1800");
-  const results = await Promise.all(SOURCES.map(async source => {
+  const feeds = [...SOURCES, ...DESTINATION_FEEDS.map(feed => ({ ...SOURCES[0], ...feed }))];
+  const results = await Promise.all(feeds.map(async source => {
     try {
       const response = await fetch(source.url, { signal: AbortSignal.timeout(8000) });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      return { source: source.name, articles: parse(await response.text(), source) };
+      return { source: source.name, articles: parse(await response.text(), source, source.destination ? 730 : 180, source.destination ? 6 : 15) };
     } catch (error) {
       return { source: source.name, articles: [], error: error.message };
     }
   }));
-  const articles = results.flatMap(result => result.articles)
+  const seen = new Set();
+  const articles = results.flatMap(result => result.articles).filter(article => {
+    if (seen.has(article.url)) return false;
+    seen.add(article.url);
+    return true;
+  })
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
-  res.status(200).json({ articles, count: articles.length, sources: results.map(({ source, articles, error }) => ({ source, count: articles.length, error: error || null })) });
+  res.status(200).json({ articles, count: articles.length, sources: SOURCES.map(source => ({
+    source: source.name,
+    count: articles.filter(article => article.source === source.name).length,
+    error: results.filter(result => result.source === source.name).map(result => result.error).filter(Boolean).join("; ") || null
+  })) });
 }
