@@ -5,7 +5,11 @@ const SOURCES = [
 const DESTINATION_FEEDS = [
   { destination: "Thaïlande", url: "https://generationvoyage.fr/?s=thailande&feed=rss2" },
   { destination: "Japon", url: "https://generationvoyage.fr/?s=japon&feed=rss2" },
-  { destination: "États-Unis", url: "https://generationvoyage.fr/?s=etats-unis&feed=rss2" }
+  { destination: "États-Unis", url: "https://generationvoyage.fr/?s=etats-unis&feed=rss2" },
+  { destination: "Angleterre", url: "https://generationvoyage.fr/?s=angleterre&feed=rss2", guidesOnly: true },
+  { destination: "Angleterre", url: "https://generationvoyage.fr/?s=londres&feed=rss2", guidesOnly: true },
+  { destination: "Irlande", url: "https://generationvoyage.fr/?s=irlande&feed=rss2", guidesOnly: true },
+  { destination: "Écosse", url: "https://generationvoyage.fr/?s=ecosse&feed=rss2", guidesOnly: true }
 ];
 
 function decode(value = "") {
@@ -41,6 +45,9 @@ function destination(text) {
   if (/thaïlande|thailande|bangkok|phuket|krabi|chiang mai|koh samui|îles surin|iles surin/i.test(text)) return "Thaïlande";
   if (/japon|japan|tokyo|kyoto|osaka|hokkaido|okinawa|fukuoka/i.test(text)) return "Japon";
   if (/états-unis|etats-unis|united states|new york|californie|california|floride|florida|los angeles|san francisco|hawai|arizona|las vegas/i.test(text)) return "États-Unis";
+  if (/écosse|ecosse|highlands|édimbourg|edimbourg|inverness|glasgow/i.test(text)) return "Écosse";
+  if (/irlande|dublin|belfast|cork|galway/i.test(text)) return "Irlande";
+  if (/angleterre|londres|london|cornouailles|oxford|york|bath/i.test(text)) return "Angleterre";
   return "Ailleurs";
 }
 
@@ -60,6 +67,7 @@ function parse(xml, source, maxAgeDays = 180, limit = 15) {
       title, description, image, url, date, destination: source.destination || destination(`${title} ${description}`), time: "À DÉCOUVRIR"
     };
   }).filter(article => article.title && article.url && Number.isFinite(Date.parse(article.date)))
+    .filter(article => !source.guidesOnly || !/\/(activites|attraction|tourisme)\//i.test(article.url))
     .filter(article => Date.now() - Date.parse(article.date) < maxAgeDays * 24 * 60 * 60 * 1000)
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
     .slice(0, limit);
