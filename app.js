@@ -70,7 +70,7 @@ async function loadFoodVideos(){
 }
 async function loadParisFeed(){
   try{
-    const response=await fetch("/api/paris",{cache:"no-store"});
+    const response=await fetch("/api/paris?v=bonbon-20261203",{cache:"no-store"});
     if(!response.ok)throw new Error("Flux Paris indisponible");
     const data=await response.json();
     liveParisArticles=data.articles||[];
