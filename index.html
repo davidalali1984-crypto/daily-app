@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=20261203-account">
+  <link rel="stylesheet" href="styles.css?v=20261203-preferences">
   <title>DAILY. | Your daily dose of discovery</title>
 </head>
 <body>
@@ -19,17 +19,17 @@
     <header class="topbar">
       <a class="brand" href="#" aria-label="DAILY accueil">DAILY<span>.</span><small>YOUR DAILY DOSE OF DISCOVERY</small></a>
 <button class="icon-button" id="refreshBtn" aria-label="Actualiser">↻</button>
-<button class="icon-button" id="profileBtn" aria-label="Compte et favoris">☻</button>
+<button class="icon-button" id="profileBtn" aria-label="Préférences et compte">☻</button>
 
     </header>
 
     <main>
       <section class="greeting">
         <div>
-          <p class="eyebrow" id="todayLabel">TON ÉDITION DU JOUR</p>
+          <p class="eyebrow" id="todayLabel"></p>
           <h1>Bonjour David<span>.</span></h1>
-          <p class="muted">Un peu de curiosité dans ta journée.</p>
         </div>
+        <time id="digitalClock" class="digital-clock" aria-label="Heure actuelle"></time>
       </section>
 
       <section class="search-wrap">
@@ -108,8 +108,37 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <dialog id="accountDialog" class="account-dialog" aria-labelledby="accountTitle">
     <button id="closeAccount" class="account-close" aria-label="Fermer">×</button>
-    <h2 id="accountTitle">Ton compte DAILY</h2>
-    <p id="accountIntro">Connecte-toi pour retrouver tes favoris dans l’app et dans ton navigateur.</p>
+    <h2 id="accountTitle">Tes préférences</h2>
+    <p id="accountIntro">Choisis ce que tu aimes : ces sujets passent en premier dans « Pour toi ».</p>
+    <section class="preference-section" aria-label="Personnaliser Pour toi">
+      <fieldset><legend>Rubriques</legend><div class="preference-options">
+        <label><input type="checkbox" data-pref-kind="categories" value="Food"><span>Food</span></label>
+        <label><input type="checkbox" data-pref-kind="categories" value="Paris"><span>Paris</span></label>
+        <label><input type="checkbox" data-pref-kind="categories" value="Tech & IA"><span>Tech & IA</span></label>
+        <label><input type="checkbox" data-pref-kind="categories" value="Design"><span>Design</span></label>
+        <label><input type="checkbox" data-pref-kind="categories" value="Business"><span>Business</span></label>
+        <label><input type="checkbox" data-pref-kind="categories" value="Voyage"><span>Voyage</span></label>
+        <label><input type="checkbox" data-pref-kind="categories" value="Culture"><span>Culture</span></label>
+      </div></fieldset>
+      <details><summary>Créateurs Food</summary><div class="preference-options">
+        <label><input type="checkbox" data-pref-kind="creators" value="Whoogy's"><span>Whoogy's</span></label>
+        <label><input type="checkbox" data-pref-kind="creators" value="François-Régis Gaudry"><span>François-Régis Gaudry</span></label>
+        <label><input type="checkbox" data-pref-kind="creators" value="Mr Nouilles"><span>Mr Nouilles</span></label>
+        <label><input type="checkbox" data-pref-kind="creators" value="Philippe Etchebest"><span>Philippe Etchebest</span></label>
+        <label><input type="checkbox" data-pref-kind="creators" value="LoulouKitchen"><span>LoulouKitchen</span></label>
+      </div></details>
+      <details><summary>Destinations voyage</summary><div class="preference-options">
+        <label><input type="checkbox" data-pref-kind="destinations" value="Thaïlande"><span>Thaïlande</span></label>
+        <label><input type="checkbox" data-pref-kind="destinations" value="Japon"><span>Japon</span></label>
+        <label><input type="checkbox" data-pref-kind="destinations" value="États-Unis"><span>États-Unis</span></label>
+        <label><input type="checkbox" data-pref-kind="destinations" value="Angleterre"><span>Angleterre</span></label>
+        <label><input type="checkbox" data-pref-kind="destinations" value="Irlande"><span>Irlande</span></label>
+        <label><input type="checkbox" data-pref-kind="destinations" value="Écosse"><span>Écosse</span></label>
+      </div></details>
+      <p id="preferencesMessage" role="status" aria-live="polite"></p>
+    </section>
+    <h3 class="account-subtitle">Compte DAILY</h3>
+    <p>Connecte-toi pour retrouver tes préférences et favoris dans l’app et dans ton navigateur.</p>
     <form id="accountForm" class="account-form">
       <label for="accountEmail">Adresse e-mail</label>
       <input id="accountEmail" type="email" autocomplete="email" required>
@@ -121,6 +150,6 @@
     <div id="signedInPanel" class="hidden"><p>Connecté avec <strong id="accountIdentity"></strong></p><button id="signOutBtn" type="button">Se déconnecter</button></div>
     <p id="accountMessage" role="status" aria-live="polite"></p>
   </dialog>
-  <script src="app.js?v=20261203-account" defer></script>
+  <script src="app.js?v=20261203-preferences" defer></script>
 </body>
 </html>
