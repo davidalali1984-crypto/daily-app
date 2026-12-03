@@ -16,7 +16,7 @@ let creator = "Tout";
 function persist(){localStorage.setItem("daily-saved",JSON.stringify(saved));$("#savedCount").textContent=saved.length}
 function toast(msg){const el=$("#toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),1800)}
 function escapeHTML(value=""){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function allArticles(){return [...liveTechArticles,...liveFoodVideos,...liveParisArticles,...demoArticles]}
+function allArticles(){return [...liveTechArticles,...liveFoodVideos,...liveParisArticles,...demoArticles.filter(article=>article.category!=="Paris"||!liveParisArticles.length)]}
 function card(a,large=false){
  const isSaved=saved.includes(a.id);
  const visual = a.image ? `<div class="article-image" style="background-image:url('${escapeHTML(a.image)}')" role="img" aria-label="Illustration de l'article"></div>` : `<div class="visual visual-${escapeHTML(a.visual||"tech")}" role="img" aria-label="Illustration de la rubrique ${escapeHTML(a.category)}"></div>`;
