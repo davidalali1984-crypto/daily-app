@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=20261203-preferences">
+  <link rel="stylesheet" href="styles.css?v=20261203-clock">
   <title>DAILY. | Your daily dose of discovery</title>
 </head>
 <body>
@@ -27,9 +27,11 @@
       <section class="greeting">
         <div>
           <p class="eyebrow" id="todayLabel"></p>
-          <h1>Bonjour David<span>.</span></h1>
+          <div class="greeting-heading">
+            <h1>Bonjour David<span>.</span></h1>
+            <time id="digitalClock" class="digital-clock" aria-label="Heure actuelle"></time>
+          </div>
         </div>
-        <time id="digitalClock" class="digital-clock" aria-label="Heure actuelle"></time>
       </section>
 
       <section class="search-wrap">
