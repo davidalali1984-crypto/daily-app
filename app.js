@@ -8,7 +8,7 @@ const demoArticles = [
 ];
 const $ = s => document.querySelector(s);
 const grid = $("#articleGrid"), featured = $("#featured"), empty = $("#emptyState");
-let liveTechArticles = [], liveFoodVideos = [], liveParisArticles = [], liveTravelArticles = [], feedState = "loading", feedErrors = [];
+let liveTechArticles = [], liveFoodVideos = [], liveParisArticles = [], liveTravelArticles = [], liveDiscoverArticles = [], feedState = "loading", feedErrors = [];
 let category = "Tout", tab = "feed", query = "";
 let saved = JSON.parse(localStorage.getItem("daily-saved") || "[]");
 let expanded = null;
@@ -17,7 +17,7 @@ let destination = "Tout";
 function persist(){localStorage.setItem("daily-saved",JSON.stringify(saved));$("#savedCount").textContent=saved.length}
 function toast(msg){const el=$("#toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),1800)}
 function escapeHTML(value=""){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function allArticles(){return [...liveTechArticles,...liveFoodVideos,...liveParisArticles,...liveTravelArticles,...demoArticles.filter(article=>(article.category!=="Paris"||!liveParisArticles.length)&&(article.category!=="Voyage"||!liveTravelArticles.length))]}
+function allArticles(){return [...liveTechArticles,...liveFoodVideos,...liveParisArticles,...liveTravelArticles,...liveDiscoverArticles,...demoArticles.filter(article=>(article.category!=="Paris"||!liveParisArticles.length)&&(article.category!=="Voyage"||!liveTravelArticles.length)&&!liveDiscoverArticles.some(live=>live.category===article.category))]}
 function card(a,large=false){
  const isSaved=saved.includes(a.id);
  const visual = a.image ? `<div class="article-image" style="background-image:url('${escapeHTML(a.image)}')" role="img" aria-label="Illustration de l'article"></div>` : `<div class="visual visual-${escapeHTML(a.visual||"tech")}" role="img" aria-label="Illustration de la rubrique ${escapeHTML(a.category)}"></div>`;
@@ -98,6 +98,17 @@ async function loadTravelFeed(){
   }
   render();
 }
+async function loadDiscoverFeed(){
+  try{
+    const response=await fetch("/api/discover?v=discover-20261203",{cache:"no-store"});
+    if(!response.ok)throw new Error("Flux Découvertes indisponible");
+    const data=await response.json();
+    liveDiscoverArticles=data.articles||[];
+  }catch(error){
+    console.error("Erreur articles Design, Business et Culture :",error);
+  }
+  render();
+}
 
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{
  tab=b.dataset.tab;
@@ -126,7 +137,7 @@ $("#refreshBtn").addEventListener("click", async () => {
   button.textContent = "↻";
   toast("Actualisation des actualités…");
 
-await Promise.all([loadTechFeed(), loadFoodVideos(), loadParisFeed(), loadTravelFeed()]);
+await Promise.all([loadTechFeed(), loadFoodVideos(), loadParisFeed(), loadTravelFeed(), loadDiscoverFeed()]);
 
   button.disabled = false;
   button.textContent = "↻";
@@ -134,5 +145,5 @@ await Promise.all([loadTechFeed(), loadFoodVideos(), loadParisFeed(), loadTravel
 });
 const date=new Intl.DateTimeFormat("fr-FR",{weekday:"long",day:"numeric",month:"long"}).format(new Date());
 $("#todayLabel").textContent=date.toLocaleUpperCase("fr-FR")+" · TON ÉDITION";
-persist();render();loadTechFeed();loadFoodVideos();loadParisFeed();loadTravelFeed();
+persist();render();loadTechFeed();loadFoodVideos();loadParisFeed();loadTravelFeed();loadDiscoverFeed();
 if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
