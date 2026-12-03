@@ -71,3 +71,15 @@ body{background:radial-gradient(circle at 8% 8%,#dce8f4 0,transparent 28%),radia
 @media(prefers-reduced-transparency:reduce){.topbar,.search-wrap,.main-tabs,.bottom-nav,.icon-button,.chip,.tab.active{background:#f4f8f8;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 .feed-section{scroll-margin-top:110px}
+.greeting{padding:24px 0 6px}
+.search-wrap{margin:18px 0 22px}
+@media(max-width:600px){.greeting{padding:20px 0 6px}.search-wrap{margin-top:16px}}
+.account-dialog{position:fixed;inset:0;margin:auto;width:min(420px,calc(100% - 32px));max-height:calc(100dvh - 48px);overflow:auto;border:1px solid #fff;border-radius:24px;padding:30px;background:#f5f8f8;color:#203238;box-shadow:0 24px 70px #11232d55}
+.account-dialog::backdrop{background:#10232bb8;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.account-dialog h2{font:800 25px Manrope,sans-serif;margin:0 35px 8px 0}
+.account-dialog p{line-height:1.55}.account-close{position:absolute;right:20px;top:15px;border:0;background:transparent;font-size:30px;color:inherit;cursor:pointer}
+.account-form{display:grid;gap:10px;margin-top:24px}.account-form label{font-size:13px;font-weight:700}
+.account-form input{width:100%;min-height:46px;padding:10px 12px;border:1px solid #b7c8ca;border-radius:12px;background:white;color:#203238;font:inherit}
+.account-form button,#signOutBtn{min-height:46px;border:0;border-radius:12px;background:#203d40;color:white;font:700 14px Manrope,sans-serif;cursor:pointer}
+.account-form button:disabled{opacity:.55;cursor:wait}.account-form #signUpBtn{background:#e2ebec;color:#203d40}
+#accountMessage{min-height:20px;margin-bottom:0;font-size:13px}.icon-button.account-active{color:#1a7368}

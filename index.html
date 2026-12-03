@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=20261203-glass">
+  <link rel="stylesheet" href="styles.css?v=20261203-account">
   <title>DAILY. | Your daily dose of discovery</title>
 </head>
 <body>
@@ -19,7 +19,7 @@
     <header class="topbar">
       <a class="brand" href="#" aria-label="DAILY accueil">DAILY<span>.</span><small>YOUR DAILY DOSE OF DISCOVERY</small></a>
 <button class="icon-button" id="refreshBtn" aria-label="Actualiser">↻</button>
-<button class="icon-button" id="profileBtn" aria-label="Profil">☻</button>
+<button class="icon-button" id="profileBtn" aria-label="Compte et favoris">☻</button>
 
     </header>
 
@@ -29,20 +29,6 @@
           <p class="eyebrow" id="todayLabel">TON ÉDITION DU JOUR</p>
           <h1>Bonjour David<span>.</span></h1>
           <p class="muted">Un peu de curiosité dans ta journée.</p>
-        </div>
-        <div class="edition">ÉDITION<br><b>001</b></div>
-      </section>
-
-      <section class="hero">
-        <div class="hero-copy">
-          <span class="pill pill-light">TON RENDEZ-VOUS AVEC LA CURIOSITÉ</span>
-          <h2>Le goût de<br><em>découvrir.</em></h2>
-          <p>Les idées, les saveurs et les histoires qui méritent ton attention. Une sélection à explorer à ton rythme.</p>
-          <a href="#discover" class="hero-link">Explorer l'édition</a>
-        </div>
-        <div class="hero-art" aria-hidden="true">
-          <div class="art-circle"></div><div class="art-orbit"></div>
-          <div class="art-label">DAILY<br>DISCOVERY</div>
         </div>
       </section>
 
@@ -61,7 +47,7 @@
       <section id="discover" class="categories" aria-label="Catégories">
         <div class="section-heading"><span class="eyebrow">TES UNIVERS</span><span class="muted tiny">7 RUBRIQUES</span></div>
         <div class="chips" id="categoryChips">
-          <button class="chip active" data-category="Tout">Tout</button>
+          <button class="chip active" data-category="Tout">À la une</button>
           <button class="chip" data-category="Food">Food</button>
           <button class="chip" data-category="Paris">Paris</button>
           <button class="chip" data-category="Tech & IA">Tech & IA</button>
@@ -96,7 +82,6 @@
           <span class="muted tiny" id="itemCount">7 DÉCOUVERTES</span>
         </div>
         <p id="feedStatus" class="feed-status hidden" role="status">Chargement des actualités…</p>
-        <div id="featured"></div>
         <div class="article-grid" id="articleGrid"></div>
         <div id="emptyState" class="empty-state hidden">
           <div class="empty-icon">✳</div>
@@ -121,6 +106,21 @@
     <footer>DAILY. <span>·</span> TON MAGAZINE PERSONNEL</footer>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=20261203-mixed-home"></script>
+  <dialog id="accountDialog" class="account-dialog" aria-labelledby="accountTitle">
+    <button id="closeAccount" class="account-close" aria-label="Fermer">×</button>
+    <h2 id="accountTitle">Ton compte DAILY</h2>
+    <p id="accountIntro">Connecte-toi pour retrouver tes favoris dans l’app et dans ton navigateur.</p>
+    <form id="accountForm" class="account-form">
+      <label for="accountEmail">Adresse e-mail</label>
+      <input id="accountEmail" type="email" autocomplete="email" required>
+      <label for="accountPassword">Mot de passe</label>
+      <input id="accountPassword" type="password" autocomplete="current-password" minlength="6" required>
+      <button id="signInBtn" type="submit">Se connecter</button>
+      <button id="signUpBtn" type="button">Créer un compte</button>
+    </form>
+    <div id="signedInPanel" class="hidden"><p>Connecté avec <strong id="accountIdentity"></strong></p><button id="signOutBtn" type="button">Se déconnecter</button></div>
+    <p id="accountMessage" role="status" aria-live="polite"></p>
+  </dialog>
+  <script src="app.js?v=20261203-account" defer></script>
 </body>
 </html>
