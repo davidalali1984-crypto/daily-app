@@ -34,7 +34,7 @@ if(category==="Food"&&creator==="Tout"&&tab!=="saved"&&!q){
  list=[...firstByCreator,...list.filter(article=>!featuredIds.has(article.id))];
 }
 if(category==="Voyage"&&destination==="Tout"&&tab!=="saved"&&!q){
- const firstByDestination=["Thaïlande","Japon","États-Unis"].map(name=>list.find(article=>article.destination===name)).filter(Boolean);
+ const firstByDestination=["Thaïlande","Japon","États-Unis","Angleterre","Irlande","Écosse"].map(name=>list.find(article=>article.destination===name)).filter(Boolean);
  const featuredIds=new Set(firstByDestination.map(article=>article.id));
  list=[...firstByDestination,...list.filter(article=>!featuredIds.has(article.id))];
 }
@@ -89,7 +89,7 @@ async function loadParisFeed(){
 }
 async function loadTravelFeed(){
   try{
-    const response=await fetch("/api/travel?v=voyage-20261203",{cache:"no-store"});
+    const response=await fetch("/api/travel?v=voyage-20261203-uk",{cache:"no-store"});
     if(!response.ok)throw new Error("Flux Voyage indisponible");
     const data=await response.json();
     liveTravelArticles=data.articles||[];
