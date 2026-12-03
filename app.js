@@ -18,6 +18,15 @@ function persist(){localStorage.setItem("daily-saved",JSON.stringify(saved));$("
 function toast(msg){const el=$("#toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),1800)}
 function escapeHTML(value=""){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function allArticles(){return [...liveTechArticles,...liveFoodVideos,...liveParisArticles,...liveTravelArticles,...liveDiscoverArticles,...demoArticles.filter(article=>(article.category!=="Paris"||!liveParisArticles.length)&&(article.category!=="Voyage"||!liveTravelArticles.length)&&!liveDiscoverArticles.some(live=>live.category===article.category))]}
+function mixCategories(articles){
+ const categories=["Food","Paris","Tech & IA","Design","Business","Voyage","Culture"];
+ const groups=categories.map(name=>articles.filter(article=>article.category===name).sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0)));
+ const positions=groups.map(()=>0), mixed=[];
+ while(groups.some((group,index)=>positions[index]<group.length)){
+  groups.forEach((group,index)=>{if(positions[index]<group.length)mixed.push(group[positions[index]++])});
+ }
+ return [...mixed,...articles.filter(article=>!categories.includes(article.category))];
+}
 function card(a,large=false){
  const isSaved=saved.includes(a.id);
  const visual = a.image ? `<div class="article-image" style="background-image:url('${escapeHTML(a.image)}')" role="img" aria-label="Illustration de l'article"></div>` : `<div class="visual visual-${escapeHTML(a.visual||"tech")}" role="img" aria-label="Illustration de la rubrique ${escapeHTML(a.category)}"></div>`;
@@ -27,6 +36,7 @@ const readAction = a.url ? `<a class="text-button read-more" href="${escapeHTML(
 function render(){
  const q=query.toLocaleLowerCase("fr"), articles=allArticles();
 let list=articles.filter(a=>(category==="Tout"||a.category===category)&&(category!=="Voyage"||destination==="Tout"||a.destination===destination)&&(creator==="Tout"||(creator==="François-Régis Gaudry"?(a.creator===creator||a.source==="France Inter"):a.source===creator))&&(tab!=="saved"||saved.includes(a.id))&&[a.title,a.description,a.label,a.category,a.source||""].join(" ").toLocaleLowerCase("fr").includes(q));
+if(category==="Tout"&&tab!=="saved"&&!q)list=mixCategories(list);
 if(category==="Food"&&creator==="Tout"&&tab!=="saved"&&!q){
  const featuredCreators=["Whoogy's","François-Régis Gaudry","Mr Nouilles","Philippe Etchebest","LoulouKitchen"];
  const firstByCreator=featuredCreators.map(name=>list.find(article=>article.source===name||article.creator===name)).filter(Boolean);
