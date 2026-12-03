@@ -8,15 +8,16 @@ const demoArticles = [
 ];
 const $ = s => document.querySelector(s);
 const grid = $("#articleGrid"), featured = $("#featured"), empty = $("#emptyState");
-let liveTechArticles = [], liveFoodVideos = [], liveParisArticles = [], feedState = "loading", feedErrors = [];
+let liveTechArticles = [], liveFoodVideos = [], liveParisArticles = [], liveTravelArticles = [], feedState = "loading", feedErrors = [];
 let category = "Tout", tab = "feed", query = "";
 let saved = JSON.parse(localStorage.getItem("daily-saved") || "[]");
 let expanded = null;
 let creator = "Tout";
+let destination = "Tout";
 function persist(){localStorage.setItem("daily-saved",JSON.stringify(saved));$("#savedCount").textContent=saved.length}
 function toast(msg){const el=$("#toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),1800)}
 function escapeHTML(value=""){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function allArticles(){return [...liveTechArticles,...liveFoodVideos,...liveParisArticles,...demoArticles.filter(article=>article.category!=="Paris"||!liveParisArticles.length)]}
+function allArticles(){return [...liveTechArticles,...liveFoodVideos,...liveParisArticles,...liveTravelArticles,...demoArticles.filter(article=>(article.category!=="Paris"||!liveParisArticles.length)&&(article.category!=="Voyage"||!liveTravelArticles.length))]}
 function card(a,large=false){
  const isSaved=saved.includes(a.id);
  const visual = a.image ? `<div class="article-image" style="background-image:url('${escapeHTML(a.image)}')" role="img" aria-label="Illustration de l'article"></div>` : `<div class="visual visual-${escapeHTML(a.visual||"tech")}" role="img" aria-label="Illustration de la rubrique ${escapeHTML(a.category)}"></div>`;
@@ -25,12 +26,17 @@ const readAction = a.url ? `<a class="text-button read-more" href="${escapeHTML(
 }
 function render(){
  const q=query.toLocaleLowerCase("fr"), articles=allArticles();
-let list=articles.filter(a=>(category==="Tout"||a.category===category)&&(creator==="Tout"||(creator==="François-Régis Gaudry"?(a.creator===creator||a.source==="France Inter"):a.source===creator))&&(tab!=="saved"||saved.includes(a.id))&&[a.title,a.description,a.label,a.category,a.source||""].join(" ").toLocaleLowerCase("fr").includes(q));
+let list=articles.filter(a=>(category==="Tout"||a.category===category)&&(category!=="Voyage"||destination==="Tout"||a.destination===destination)&&(creator==="Tout"||(creator==="François-Régis Gaudry"?(a.creator===creator||a.source==="France Inter"):a.source===creator))&&(tab!=="saved"||saved.includes(a.id))&&[a.title,a.description,a.label,a.category,a.source||""].join(" ").toLocaleLowerCase("fr").includes(q));
 if(category==="Food"&&creator==="Tout"&&tab!=="saved"&&!q){
  const featuredCreators=["Whoogy's","François-Régis Gaudry","Mr Nouilles","Philippe Etchebest","LoulouKitchen"];
  const firstByCreator=featuredCreators.map(name=>list.find(article=>article.source===name||article.creator===name)).filter(Boolean);
  const featuredIds=new Set(firstByCreator.map(article=>article.id));
  list=[...firstByCreator,...list.filter(article=>!featuredIds.has(article.id))];
+}
+if(category==="Voyage"&&destination==="Tout"&&tab!=="saved"&&!q){
+ const firstByDestination=["Thaïlande","Japon","États-Unis"].map(name=>list.find(article=>article.destination===name)).filter(Boolean);
+ const featuredIds=new Set(firstByDestination.map(article=>article.id));
+ list=[...firstByDestination,...list.filter(article=>!featuredIds.has(article.id))];
 }
  $("#feedTitle").textContent=tab==="saved"?"Tes favoris":tab==="explore"?"Explorer les univers":"À la une";
  $("#itemCount").textContent=`${list.length} ${list.length>1?"DÉCOUVERTES":"DÉCOUVERTE"}`;
@@ -40,8 +46,10 @@ if(category==="Food"&&creator==="Tout"&&tab!=="saved"&&!q){
  $("#savedCount").textContent=saved.length;
  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
  document.querySelectorAll(".bottom-item").forEach(b=>b.classList.toggle("selected",b.dataset.tab===tab));
- document.querySelectorAll(".chip").forEach(b=>b.classList.toggle("active",b.dataset.category===category));
+ document.querySelectorAll(".chip[data-category]").forEach(b=>b.classList.toggle("active",b.dataset.category===category));
  $("#foodCreators").classList.toggle("hidden",category!=="Food"||tab==="saved");
+ $("#travelDestinations").classList.toggle("hidden",category!=="Voyage"||tab==="saved");
+ document.querySelectorAll("[data-destination]").forEach(b=>b.classList.toggle("active",b.dataset.destination===destination));
 document.querySelectorAll("[data-creator]").forEach(b=>b.classList.toggle("active",b.dataset.creator===creator));
  document.querySelectorAll("[data-save]").forEach(b=>b.addEventListener("click",()=>toggleSave(b.dataset.save)));
  document.querySelectorAll("[data-read]").forEach(b=>b.addEventListener("click",()=>{expanded=expanded===b.dataset.read?null:b.dataset.read;render()}));
@@ -79,6 +87,17 @@ async function loadParisFeed(){
   }
   render();
 }
+async function loadTravelFeed(){
+  try{
+    const response=await fetch("/api/travel?v=voyage-20261203",{cache:"no-store"});
+    if(!response.ok)throw new Error("Flux Voyage indisponible");
+    const data=await response.json();
+    liveTravelArticles=data.articles||[];
+  }catch(error){
+    console.error("Erreur articles Voyage :",error);
+  }
+  render();
+}
 
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{
  tab=b.dataset.tab;
@@ -94,11 +113,12 @@ document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()
  }
 }));
 
-document.querySelectorAll("[data-category]").forEach(b=>b.addEventListener("click",()=>{category=b.dataset.category;creator="Tout";tab="explore";render()}));
+document.querySelectorAll("[data-category]").forEach(b=>b.addEventListener("click",()=>{category=b.dataset.category;creator="Tout";destination="Tout";tab="explore";render()}));
 document.querySelectorAll("[data-creator]").forEach(b=>b.addEventListener("click",()=>{creator=b.dataset.creator;render()}));
+document.querySelectorAll("[data-destination]").forEach(b=>b.addEventListener("click",()=>{destination=b.dataset.destination;render()}));
 $("#searchInput").addEventListener("input",e=>{query=e.target.value;$("#clearSearch").style.display=query?"block":"none";render()});
 $("#clearSearch").addEventListener("click",()=>{$("#searchInput").value="";query="";$("#clearSearch").style.display="none";render()});
-$("#resetFilters").addEventListener("click",()=>{category="Tout";query="";tab="feed";$("#searchInput").value="";$("#clearSearch").style.display="none";render()});
+$("#resetFilters").addEventListener("click",()=>{category="Tout";destination="Tout";query="";tab="feed";$("#searchInput").value="";$("#clearSearch").style.display="none";render()});
 $("#profileBtn").addEventListener("click",()=>toast("Les préférences personnalisées arrivent dans une prochaine version."));
 $("#refreshBtn").addEventListener("click", async () => {
   const button = $("#refreshBtn");
@@ -106,7 +126,7 @@ $("#refreshBtn").addEventListener("click", async () => {
   button.textContent = "↻";
   toast("Actualisation des actualités…");
 
-await Promise.all([loadTechFeed(), loadFoodVideos(), loadParisFeed()]);
+await Promise.all([loadTechFeed(), loadFoodVideos(), loadParisFeed(), loadTravelFeed()]);
 
   button.disabled = false;
   button.textContent = "↻";
@@ -114,5 +134,5 @@ await Promise.all([loadTechFeed(), loadFoodVideos(), loadParisFeed()]);
 });
 const date=new Intl.DateTimeFormat("fr-FR",{weekday:"long",day:"numeric",month:"long"}).format(new Date());
 $("#todayLabel").textContent=date.toLocaleUpperCase("fr-FR")+" · TON ÉDITION";
-persist();render();loadTechFeed();loadFoodVideos();loadParisFeed();
+persist();render();loadTechFeed();loadFoodVideos();loadParisFeed();loadTravelFeed();
 if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
