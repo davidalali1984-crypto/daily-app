@@ -1,6 +1,7 @@
 const SOURCES = [
   { name: "Time Out Paris", url: "https://www.timeout.fr/paris/news_sitemap.xml" },
-  { name: "Paris ZigZag", url: "https://www.pariszigzag.fr/feed/" }
+  { name: "Paris ZigZag", url: "https://www.pariszigzag.fr/feed/" },
+  { name: "Le Bonbon", url: "https://www.lebonbon.fr/sitemap-20.xml" }
 ];
 
 function decode(value = "") {
@@ -89,11 +90,50 @@ async function loadTimeOut() {
   })).then(articles => articles.filter(article => article?.title));
 }
 
+async function loadBonbon() {
+  const response = await fetch(SOURCES[2].url, { signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const xml = await response.text();
+  const entries = [];
+  let scanned = 0;
+  for (const match of xml.matchAll(/<url>[\s\S]*?<\/url>/gi)) {
+    if (++scanned > 500) break;
+    const url = validUrl(tag(match[0], "loc"), "lebonbon.fr");
+    if (!/^https:\/\/www\.lebonbon\.fr\/paris\/(?:culture|loisirs|les-tops-spots|les-tops-culture|actu|food-et-drink)\/[^/]*-[^/]*\/$/.test(url)) continue;
+    entries.push({ url, date: tag(match[0], "lastmod") });
+  }
+  entries.sort((a, b) => new Date(b.date) - new Date(a.date));
+  return Promise.all(entries.slice(0, 12).map(async entry => {
+    try {
+      const page = await fetch(entry.url, { signal: AbortSignal.timeout(6000) });
+      if (!page.ok) return null;
+      const html = await page.text();
+      const title = decode((html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i) || [])[1] || "");
+      const description = decode((html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i) || [])[1] || "").slice(0, 240);
+      const image = decode((html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) || [])[1] || "");
+      return title ? {
+        id: `paris-${entry.url}`,
+        category: "Paris",
+        label: "LE BONBON",
+        source: "Le Bonbon",
+        title,
+        description,
+        image: /^https:\/\//.test(image) ? image : "",
+        url: entry.url,
+        date: (html.match(/"datePublished":"([^"]+)"/) || [])[1] || entry.date,
+        time: "À DÉCOUVRIR"
+      } : null;
+    } catch {
+      return null;
+    }
+  })).then(articles => articles.filter(Boolean));
+}
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "s-maxage=900, stale-while-revalidate=1800");
   const results = await Promise.all(SOURCES.map(async (source, index) => {
     try {
-      const articles = await (index === 0 ? loadTimeOut() : loadZigZag());
+      const articles = await (index === 0 ? loadTimeOut() : index === 1 ? loadZigZag() : loadBonbon());
       return { source: source.name, articles };
     } catch (error) {
       return { source: source.name, articles: [], error: error.message };
