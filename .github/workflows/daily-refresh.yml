@@ -1,0 +1,20 @@
+name: DAILY feed refresh
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 8,10,12,14,16,18,20,22 * * *'
+      timezone: 'Europe/Paris'
+permissions:
+  contents: read
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Refresh public feeds
+        run: |
+          set -euo pipefail
+          for endpoint in 'feed?v=tech-20261203' 'food' 'paris?v=bonbon-20261203' 'travel?v=voyage-20261203-uk' 'discover?v=discover-20261203'; do
+            curl --fail --silent --show-error --max-time 45 --retry 1 "https://daily-app-fawn.vercel.app/api/$endpoint" -o /tmp/daily-feed.json
+            jq -e '.articles | type == "array"' /tmp/daily-feed.json >/dev/null
+          done
