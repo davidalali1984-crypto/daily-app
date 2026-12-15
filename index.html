@@ -21,7 +21,7 @@ html[data-theme=light] .bottom-nav::before{background:rgba(255,255,255,.24);bord
 html[data-theme=light] .bottom-item{color:#17212b;text-shadow:0 1px 4px #fffd}
 html[data-theme=light] .bottom-item.selected{color:#ad370c;background:rgba(255,255,255,.30)}
 @media(prefers-reduced-transparency:reduce){html[data-theme=dark] .bottom-nav::before{background:#242424;-webkit-backdrop-filter:none;backdrop-filter:none}html[data-theme=light] .bottom-nav::before{background:#f5f7f7;-webkit-backdrop-filter:none;backdrop-filter:none}}
-</style>
+@media(display-mode:standalone){.topbar #refreshBtn{display:none}}</style>
   <script>(()=>{const media=matchMedia('(prefers-color-scheme: dark)');let choice='dark';try{choice=localStorage.getItem('daily-theme')||'dark'}catch{}if(!['dark','light','auto'].includes(choice))choice='dark';function apply(){const dark=choice==='dark'||(choice==='auto'&&media.matches);document.documentElement.dataset.theme=dark?'dark':'light';document.querySelector('meta[name="theme-color"]').content=dark?'#090909':'#f5f7f7'}apply();media.addEventListener('change',apply);document.addEventListener('DOMContentLoaded',()=>{const select=document.getElementById('dailyTheme');select.value=choice;select.addEventListener('change',()=>{choice=select.value;try{localStorage.setItem('daily-theme',choice)}catch{}apply()})})})();</script>
   <title>DAILY. | Your daily dose of discovery</title>
 </head>
@@ -169,6 +169,8 @@ html[data-theme=light] .bottom-item.selected{color:#ad370c;background:rgba(255,2
 document.addEventListener("DOMContentLoaded",()=>{
  if(!(navigator.standalone===true||matchMedia("(display-mode: standalone)").matches))return;
  const button=document.getElementById("refreshBtn");
+ button.hidden=true;
+ button.style.display="none";
  const indicator=document.createElement("div");
  indicator.setAttribute("role","status");
  indicator.setAttribute("aria-live","polite");
