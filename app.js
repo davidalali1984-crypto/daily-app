@@ -92,26 +92,36 @@ function mixCategories(articles){
  }
  return [...mixed,...articles.filter(article=>!categories.includes(article.category))];
 }
+const publicationDayFormat=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"});
+function publicationTime(a){const t=Date.parse(a.date);return Number.isFinite(t)?t:0}
+function publicationDay(t){return t?publicationDayFormat.formatToParts(t).filter(p=>p.type!=="literal").map(p=>p.value).join("-"):""}
+function recentFirst(articles,personal){
+ const sorted=[...articles].sort((a,b)=>publicationTime(b)-publicationTime(a));
+ if(!personal)return sorted;
+ const days=new Map();
+ for(const a of sorted){const d=publicationDay(publicationTime(a));if(!days.has(d))days.set(d,[]);days.get(d).push(a)}
+ return [...days.values()].flatMap(group=>personalOrder(group));
+}
+function publicationAge(a){
+ const t=publicationTime(a);if(!t)return "Date inconnue";
+ const now=Date.now(),minutes=Math.max(0,Math.floor((now-t)/60000));
+ if(publicationDay(t)===publicationDay(now)){if(minutes<1)return "À l’instant";if(minutes<60)return "Il y a "+minutes+" min";return "Il y a "+Math.floor(minutes/60)+" h"}
+ const today=new Date(publicationDay(now)+"T12:00:00Z");
+ const yesterday=today.getTime()-86400000;
+ if(publicationDay(t)===publicationDay(yesterday))return "Hier";
+ return new Intl.DateTimeFormat("fr-FR",{day:"numeric",month:"short",year:new Date(t).getFullYear()!==new Date(now).getFullYear()?"numeric":undefined,timeZone:"Europe/Paris"}).format(t);
+}
 function card(a){
  const isSaved=saved.includes(a.id);
  const visual = a.image ? `<div class="article-image" style="background-image:url('${escapeHTML(a.image)}')" role="img" aria-label="Illustration de l'article"></div>` : `<div class="visual visual-${escapeHTML(a.visual||"tech")}" role="img" aria-label="Illustration de la rubrique ${escapeHTML(a.category)}"></div>`;
 const readAction = a.url ? `<a class="text-button read-more" href="${escapeHTML(a.url)}" target="_blank" rel="noopener noreferrer">${a.type==="video"?"Voir la vidéo ↗":a.type==="audio"?"Écouter le podcast ↗":"Lire l'article ↗"}</a>` : `<button class="text-button read-more" data-read="${escapeHTML(a.id)}">${expanded===a.id?"Réduire":"Lire la découverte"} ↗</button>`;
- return `<article class="article-card">${visual}<div class="article-content"><div class="meta"><span>${escapeHTML(a.label)}</span><span class="read-time">${escapeHTML(a.time||"ACTUALITÉ")}</span></div><h3>${escapeHTML(a.title)}</h3><p>${escapeHTML(a.description)}</p>${expanded===a.id?`<p class="detail">${escapeHTML(a.detail||a.description)}</p>`:""}<div class="card-actions">${readAction}<button class="save-button ${isSaved?"saved":""}" data-save="${escapeHTML(a.id)}">${isSaved?"✓ Enregistré":"♡ Garder"}</button></div></div></article>`;
+ return `<article class="article-card">${visual}<div class="article-content"><div class="meta"><span>${escapeHTML(a.label)}</span><span class="read-time">${escapeHTML(publicationAge(a))}</span></div><h3>${escapeHTML(a.title)}</h3><p>${escapeHTML(a.description)}</p>${expanded===a.id?`<p class="detail">${escapeHTML(a.detail||a.description)}</p>`:""}<div class="card-actions">${readAction}<button class="save-button ${isSaved?"saved":""}" data-save="${escapeHTML(a.id)}">${isSaved?"✓ Enregistré":"♡ Garder"}</button></div></div></article>`;
 }
 function render(){
  const q=query.toLocaleLowerCase("fr"), articles=allArticles();
 let list=articles.filter(a=>(category==="Tout"||a.category===category)&&(category!=="Voyage"||destination==="Tout"||a.destination===destination)&&(creator==="Tout"||(creator==="François-Régis Gaudry"?(a.creator===creator||a.source==="France Inter"):a.source===creator))&&(tab!=="saved"||saved.includes(a.id))&&[a.title,a.description,a.label,a.category,a.source||""].join(" ").toLocaleLowerCase("fr").includes(q));
-if(category==="Tout"&&tab!=="saved"&&!q){list=mixCategories(list);if(tab==="feed")list=personalOrder(list)}
-if(category==="Food"&&creator==="Tout"&&tab!=="saved"&&!q){
- const featuredCreators=["Whoogy's","François-Régis Gaudry","Mr Nouilles","Philippe Etchebest","LoulouKitchen"];
- const firstByCreator=featuredCreators.map(name=>list.find(article=>article.source===name||article.creator===name)).filter(Boolean);
- const featuredIds=new Set(firstByCreator.map(article=>article.id));
- list=[...firstByCreator,...list.filter(article=>!featuredIds.has(article.id))];
-}
-if(category==="Voyage"&&destination==="Tout"&&tab!=="saved"&&!q){
- const firstByDestination=["Thaïlande","Japon","États-Unis","Angleterre","Irlande","Écosse"].map(name=>list.find(article=>article.destination===name)).filter(Boolean);
- const featuredIds=new Set(firstByDestination.map(article=>article.id));
- list=[...firstByDestination,...list.filter(article=>!featuredIds.has(article.id))];
+if(tab!=="saved"){
+ list=recentFirst(list,category==="Tout"&&tab==="feed"&&!q);
 }
  $("#feedTitle").textContent=tab==="saved"?"Tes favoris":tab==="feed"&&Object.values(preferences).some(values=>values.length)?"Pour toi":category==="Tout"?"À la une":"Explorer les univers";
  $("#itemCount").textContent=`${list.length} ${list.length>1?"DÉCOUVERTES":"DÉCOUVERTE"}`;
@@ -143,61 +153,56 @@ async function toggleSave(id){
  toast(wasSaved?"Retiré des favoris":"Ajouté à tes favoris");
 }
 function feedRequestUrl(path,refreshStamp){if(!refreshStamp)return path;const url=new URL(path,location.origin);url.searchParams.set("refresh",String(refreshStamp));return url.pathname+url.search;}
-async function loadTechFeed(refreshStamp=null){
+let lastSuccessfulRefresh=0;
+try{lastSuccessfulRefresh=Number(localStorage.getItem("daily-last-successful-refresh"))||0}catch{}
+let refreshInProgress=false;
+function refreshStatus(message){
+ const status=$("#feedStatus");if(!status)return;
+ const time=lastSuccessfulRefresh?new Intl.DateTimeFormat("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Europe/Paris"}).format(lastSuccessfulRefresh):"pas encore confirmée";
+ status.textContent=message+" · Dernière actualisation complète : "+time;
+ status.classList.remove("hidden");
+ status.setAttribute("role","status");
+}
+async function loadFeed(path,label,previous,assign,refreshStamp){
  try{
-  const response=await fetch(feedRequestUrl("/api/feed?v=tech-20261203",refreshStamp),{cache:"no-store"});
-  if(!response.ok)throw new Error(`Erreur serveur (${response.status})`);
-  const data=await response.json();liveTechArticles=data.articles||[];feedErrors=(data.sources||[]).filter(s=>s.error).map(s=>`${s.source}: ${s.error}`);feedState=liveTechArticles.length?"ready":"empty";
- }catch(error){feedState="error";feedErrors=[error.message]}
- const status=$("#feedStatus");
- if(status){status.textContent=feedState==="ready"?`${liveTechArticles.length} articles Tech & IA chargés` : feedState==="loading"?"Chargement des actualités…":"Flux indisponibles pour le moment. Réessaie dans un instant.";status.classList.toggle("hidden",feedState==="ready"||feedState==="loading")}
- render();
-}
-async function loadFoodVideos(refreshStamp=null){
-  try{
-    const response = await fetch(feedRequestUrl("/api/food",refreshStamp),{cache:"no-store"});
-    if(!response.ok) throw new Error("Flux Food indisponible");
-    const data = await response.json();
-    liveFoodVideos = data.articles || [];
-  }catch(error){
-    console.error("Erreur vidéos Food :", error);
+  const response=await fetch(feedRequestUrl(path,refreshStamp),{cache:"no-store"});
+  if(!response.ok)throw Error("HTTP "+response.status);
+  const data=await response.json();
+  if(!Array.isArray(data.articles))throw Error("Flux invalide");
+  const sources=Array.isArray(data.sources)?data.sources:[];
+  const failed=sources.filter(s=>s.error);
+  const warnings=failed.map(s=>s.source||label);
+  if(!sources.length)warnings.push(label+" (sources non confirmées)");
+  const allFailed=sources.length>0&&failed.length===sources.length;
+  if(!allFailed){
+   const fresh=data.articles;
+   const ids=new Set(fresh.map(a=>a.id));
+   assign(warnings.length?[...fresh,...previous.filter(a=>!ids.has(a.id))]:fresh);
   }
   render();
+  return warnings;
+ }catch(error){console.warn("Flux "+label,error);return [label]}
 }
-async function loadParisFeed(refreshStamp=null){
-  try{
-    const response=await fetch(feedRequestUrl("/api/paris?v=bonbon-20261203",refreshStamp),{cache:"no-store"});
-    if(!response.ok)throw new Error("Flux Paris indisponible");
-    const data=await response.json();
-    liveParisArticles=data.articles||[];
-  }catch(error){
-    console.error("Erreur articles Paris :",error);
-  }
-  render();
+function loadTechFeed(stamp=null){return loadFeed("/api/feed?v=tech-20261203","Tech & IA",liveTechArticles,a=>liveTechArticles=a,stamp)}
+function loadFoodVideos(stamp=null){return loadFeed("/api/food","Food",liveFoodVideos,a=>liveFoodVideos=a,stamp)}
+function loadParisFeed(stamp=null){return loadFeed("/api/paris?v=bonbon-20261203","Paris",liveParisArticles,a=>liveParisArticles=a,stamp)}
+function loadTravelFeed(stamp=null){return loadFeed("/api/travel?v=voyage-20261203-uk","Voyage",liveTravelArticles,a=>liveTravelArticles=a,stamp)}
+function loadDiscoverFeed(stamp=null){return loadFeed("/api/discover?v=discover-20261203","Design, Business, Culture",liveDiscoverArticles,a=>liveDiscoverArticles=a,stamp)}
+async function refreshFeeds(manual=false){
+ if(refreshInProgress)return false;
+ refreshInProgress=true;
+ const button=$("#refreshBtn");button.disabled=true;
+ refreshStatus("Actualisation en cours…");
+ try{
+ const stamp=manual?Date.now():null;
+ const warnings=[...new Set((await Promise.all([loadTechFeed(stamp),loadFoodVideos(stamp),loadParisFeed(stamp),loadTravelFeed(stamp),loadDiscoverFeed(stamp)])).flat())];
+ if(!warnings.length&&manual){lastSuccessfulRefresh=Date.now();try{localStorage.setItem("daily-last-successful-refresh",String(lastSuccessfulRefresh))}catch{}}
+ refreshStatus(warnings.length?"Actualisation partielle : "+warnings.join(", "):manual?"Actualisation réussie":"Flux chargés");
+ if(manual)toast(warnings.length?"Certaines sources sont indisponibles":"Actualités actualisées !");
+ return !warnings.length;
+ }catch(error){refreshStatus("Actualisation impossible");if(manual)toast("Actualisation impossible");return false}
+ finally{refreshInProgress=false;button.disabled=false}
 }
-async function loadTravelFeed(refreshStamp=null){
-  try{
-    const response=await fetch(feedRequestUrl("/api/travel?v=voyage-20261203-uk",refreshStamp),{cache:"no-store"});
-    if(!response.ok)throw new Error("Flux Voyage indisponible");
-    const data=await response.json();
-    liveTravelArticles=data.articles||[];
-  }catch(error){
-    console.error("Erreur articles Voyage :",error);
-  }
-  render();
-}
-async function loadDiscoverFeed(refreshStamp=null){
-  try{
-    const response=await fetch(feedRequestUrl("/api/discover?v=discover-20261203",refreshStamp),{cache:"no-store"});
-    if(!response.ok)throw new Error("Flux Découvertes indisponible");
-    const data=await response.json();
-    liveDiscoverArticles=data.articles||[];
-  }catch(error){
-    console.error("Erreur articles Design, Business et Culture :",error);
-  }
-  render();
-}
-
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{
  tab=b.dataset.tab;
  if(tab==="saved"){category="Tout";creator="Tout";destination="Tout";query="";$("#searchInput").value="";$("#clearSearch").style.display="none"}
@@ -327,20 +332,7 @@ $("#signOutBtn").addEventListener("click",async()=>{
  accountUser=null;saved=[];savedArticles=[];preferences=cleanPreferences({});localStorage.removeItem("daily-preferences");localStorage.removeItem("daily-preferences-owner");localStorage.removeItem("daily-preferences-pending");persist();render();showAccount();accountMessage("Tu es déconnecté.");
 });
 refreshAccount();
-$("#refreshBtn").addEventListener("click", async () => {
-  const button = $("#refreshBtn");
-  button.disabled = true;
-  button.textContent = "↻";
-  toast("Actualisation des actualités…");
-
-try{
- const refreshStamp=Date.now();
- await Promise.all([loadTechFeed(refreshStamp), loadFoodVideos(refreshStamp), loadParisFeed(refreshStamp), loadTravelFeed(refreshStamp), loadDiscoverFeed(refreshStamp)]);
- if(accountUser)await syncFavorites(accountUser);
- toast("Actualisation terminée");
-}catch(error){toast("Actualisation incomplète. Réessaie.");}
-finally{button.disabled=false;button.textContent="↻";}
-});
+$("#refreshBtn").addEventListener("click",async()=>{if(refreshInProgress)return;await refreshFeeds(true);if(accountUser)await syncFavorites(accountUser)});
 function updateDateTime(){
  const now=new Date();
  $("#todayLabel").textContent=new Intl.DateTimeFormat("fr-FR",{weekday:"long",day:"numeric",month:"long"}).format(now).toLocaleUpperCase("fr-FR");
@@ -349,5 +341,5 @@ function updateDateTime(){
 }
 updateDateTime();setInterval(updateDateTime,1000);
 persist();render();
-Promise.all([loadTechFeed(),loadFoodVideos(),loadParisFeed(),loadTravelFeed(),loadDiscoverFeed()]).then(()=>{if(accountUser)syncFavorites(accountUser)});
+refreshFeeds().then(()=>{if(accountUser)syncFavorites(accountUser)});
 if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
