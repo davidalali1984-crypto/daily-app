@@ -142,9 +142,10 @@ async function toggleSave(id){
  }
  toast(wasSaved?"Retiré des favoris":"Ajouté à tes favoris");
 }
-async function loadTechFeed(){
+function feedRequestUrl(path,refreshStamp){if(!refreshStamp)return path;const url=new URL(path,location.origin);url.searchParams.set("refresh",String(refreshStamp));return url.pathname+url.search;}
+async function loadTechFeed(refreshStamp=null){
  try{
-  const response=await fetch("/api/feed?v=tech-20261203",{cache:"no-store"});
+  const response=await fetch(feedRequestUrl("/api/feed?v=tech-20261203",refreshStamp),{cache:"no-store"});
   if(!response.ok)throw new Error(`Erreur serveur (${response.status})`);
   const data=await response.json();liveTechArticles=data.articles||[];feedErrors=(data.sources||[]).filter(s=>s.error).map(s=>`${s.source}: ${s.error}`);feedState=liveTechArticles.length?"ready":"empty";
  }catch(error){feedState="error";feedErrors=[error.message]}
@@ -152,9 +153,9 @@ async function loadTechFeed(){
  if(status){status.textContent=feedState==="ready"?`${liveTechArticles.length} articles Tech & IA chargés` : feedState==="loading"?"Chargement des actualités…":"Flux indisponibles pour le moment. Réessaie dans un instant.";status.classList.toggle("hidden",feedState==="ready"||feedState==="loading")}
  render();
 }
-async function loadFoodVideos(){
+async function loadFoodVideos(refreshStamp=null){
   try{
-    const response = await fetch("/api/food", {cache:"no-store"});
+    const response = await fetch(feedRequestUrl("/api/food",refreshStamp),{cache:"no-store"});
     if(!response.ok) throw new Error("Flux Food indisponible");
     const data = await response.json();
     liveFoodVideos = data.articles || [];
@@ -163,9 +164,9 @@ async function loadFoodVideos(){
   }
   render();
 }
-async function loadParisFeed(){
+async function loadParisFeed(refreshStamp=null){
   try{
-    const response=await fetch("/api/paris?v=bonbon-20261203",{cache:"no-store"});
+    const response=await fetch(feedRequestUrl("/api/paris?v=bonbon-20261203",refreshStamp),{cache:"no-store"});
     if(!response.ok)throw new Error("Flux Paris indisponible");
     const data=await response.json();
     liveParisArticles=data.articles||[];
@@ -174,9 +175,9 @@ async function loadParisFeed(){
   }
   render();
 }
-async function loadTravelFeed(){
+async function loadTravelFeed(refreshStamp=null){
   try{
-    const response=await fetch("/api/travel?v=voyage-20261203-uk",{cache:"no-store"});
+    const response=await fetch(feedRequestUrl("/api/travel?v=voyage-20261203-uk",refreshStamp),{cache:"no-store"});
     if(!response.ok)throw new Error("Flux Voyage indisponible");
     const data=await response.json();
     liveTravelArticles=data.articles||[];
@@ -185,9 +186,9 @@ async function loadTravelFeed(){
   }
   render();
 }
-async function loadDiscoverFeed(){
+async function loadDiscoverFeed(refreshStamp=null){
   try{
-    const response=await fetch("/api/discover?v=discover-20261203",{cache:"no-store"});
+    const response=await fetch(feedRequestUrl("/api/discover?v=discover-20261203",refreshStamp),{cache:"no-store"});
     if(!response.ok)throw new Error("Flux Découvertes indisponible");
     const data=await response.json();
     liveDiscoverArticles=data.articles||[];
@@ -332,12 +333,13 @@ $("#refreshBtn").addEventListener("click", async () => {
   button.textContent = "↻";
   toast("Actualisation des actualités…");
 
-await Promise.all([loadTechFeed(), loadFoodVideos(), loadParisFeed(), loadTravelFeed(), loadDiscoverFeed()]);
-if(accountUser)await syncFavorites(accountUser);
-
-  button.disabled = false;
-  button.textContent = "↻";
-  toast("Actualités actualisées !");
+try{
+ const refreshStamp=Date.now();
+ await Promise.all([loadTechFeed(refreshStamp), loadFoodVideos(refreshStamp), loadParisFeed(refreshStamp), loadTravelFeed(refreshStamp), loadDiscoverFeed(refreshStamp)]);
+ if(accountUser)await syncFavorites(accountUser);
+ toast("Actualisation terminée");
+}catch(error){toast("Actualisation incomplète. Réessaie.");}
+finally{button.disabled=false;button.textContent="↻";}
 });
 function updateDateTime(){
  const now=new Date();
