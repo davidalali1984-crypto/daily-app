@@ -95,8 +95,9 @@ function mixCategories(articles){
 const publicationDayFormat=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"});
 function publicationTime(a){const t=Date.parse(a.date);return Number.isFinite(t)?t:0}
 function publicationDay(t){return t?publicationDayFormat.formatToParts(t).filter(p=>p.type!=="literal").map(p=>p.value).join("-"):""}
-function recentFirst(articles,personal){
- const sorted=[...articles].sort((a,b)=>publicationTime(b)-publicationTime(a));
+function recentFirst(articles,personal,headlines){
+ let sorted=[...articles].sort((a,b)=>publicationTime(b)-publicationTime(a));
+ if(headlines)sorted=uniqueHeadlines(sorted);
  if(!personal)return sorted;
  const days=new Map();
  for(const a of sorted){const d=publicationDay(publicationTime(a));if(!days.has(d))days.set(d,[]);days.get(d).push(a)}
@@ -117,11 +118,45 @@ function card(a){
 const readAction = a.url ? `<a class="text-button read-more" href="${escapeHTML(a.url)}" target="_blank" rel="noopener noreferrer">${a.type==="video"?"Voir la vidéo ↗":a.type==="audio"?"Écouter le podcast ↗":"Lire l'article ↗"}</a>` : `<button class="text-button read-more" data-read="${escapeHTML(a.id)}">${expanded===a.id?"Réduire":"Lire la découverte"} ↗</button>`;
  return `<article class="article-card">${visual}<div class="article-content"><div class="meta"><span>${escapeHTML(a.label)}</span><span class="read-time">${escapeHTML(publicationAge(a))}</span></div><h3>${escapeHTML(a.title)}</h3><p>${escapeHTML(a.description)}</p>${expanded===a.id?`<p class="detail">${escapeHTML(a.detail||a.description)}</p>`:""}<div class="card-actions">${readAction}<button class="save-button ${isSaved?"saved":""}" data-save="${escapeHTML(a.id)}">${isSaved?"✓ Enregistré":"♡ Garder"}</button></div></div></article>`;
 }
+function headlineUrl(value){
+ if(!value)return "";
+ try{
+  const url=new URL(value);
+  for(const key of [...url.searchParams.keys()]){
+   if(/^(utm_.*|fbclid|gclid|mc_cid|mc_eid)$/i.test(key))url.searchParams.delete(key);
+  }
+  url.searchParams.sort();
+  return url.host.replace(/^www\./,"")+url.pathname.replace(/\/+$/,"")+url.search+(url.hash.startsWith("#/")?url.hash:"");
+ }catch{return value}
+}
+function uniqueHeadlines(articles){
+ const ids=new Set(), links=new Set(), titles=new Map(), leads=new Map();
+ // Input is newest first. Keep other editions available in the source categories.
+ return articles.filter(a=>{
+  const link=headlineUrl(a.url);
+  if((a.id&&ids.has(a.id))||(link&&links.has(link)))return false;
+  if(a.id)ids.add(a.id);
+  if(link)links.add(link);
+  const time=publicationTime(a);
+  if(!time||!a.title)return true;
+  const words=s=>(s.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"").match(/\d+(?:[.,]\d+)*|[\p{L}\d]+/gu)||[]);
+  const title=words(a.title).join(" ");
+  const lead=words(a.title.split(/\s*:\s+/,1)[0]).filter(w=>!["le","la","les","un","une","du","de","des","et","sont"].includes(w));
+  const key=lead.join(" ");
+  const prior=leads.get(key);
+  if(title.length>=20&&titles.get(title)-time<=86400000)return false;
+  if(lead.length>=5&&prior&&prior.source!==a.source&&prior.time-time<=43200000)return false;
+  titles.set(title,time);
+  leads.set(key,{time,source:a.source});
+  return true;
+ });
+}
 function render(){
  const q=query.toLocaleLowerCase("fr"), articles=allArticles();
 let list=articles.filter(a=>(category==="Tout"||a.category===category)&&(category!=="Voyage"||destination==="Tout"||a.destination===destination)&&(creator==="Tout"||(creator==="François-Régis Gaudry"?(a.creator===creator||a.source==="France Inter"):a.source===creator))&&(tab!=="saved"||saved.includes(a.id))&&[a.title,a.description,a.label,a.category,a.source||""].join(" ").toLocaleLowerCase("fr").includes(q));
 if(tab!=="saved"){
- list=recentFirst(list,category==="Tout"&&tab==="feed"&&!q);
+ const headlines=category==="Tout"&&!q;
+ list=recentFirst(list,headlines&&tab==="feed",headlines);
 }
  $("#feedTitle").textContent=tab==="saved"?"Tes favoris":tab==="feed"&&Object.values(preferences).some(values=>values.length)?"Pour toi":category==="Tout"?"À la une":"Explorer les univers";
  $("#itemCount").textContent=`${list.length} ${list.length>1?"DÉCOUVERTES":"DÉCOUVERTE"}`;
