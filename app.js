@@ -605,7 +605,7 @@ reader.addEventListener("scroll",()=>{clearTimeout(readerTimer);readerTimer=setT
 window.addEventListener("pagehide",bookmark);
 reader.addEventListener("close",()=>{
  bookmark();readerRequest?.abort();readerRequest=null;reader.innerHTML="";reading=null;clearReturn();
- if((settings().unread&&tab!=="saved"&&!query)||tab==="feed")render(true);
+ if(settings().unread&&tab!=="saved"&&!query)render(true);
 });
 appearance.textContent+=`
 #edition [hidden],#edition[hidden]{display:none}
@@ -671,6 +671,7 @@ findButton.addEventListener("click",()=>{
  window.scrollTo({top:0,behavior:"instant"});$("#searchInput").focus();
 });
 $(".brand").addEventListener("click",e=>{e.preventDefault();$(".bottom-item[data-tab=feed]").click()});
+const lostPhotos=new Set();
 const cover=document.createElement("section"),briefBar=document.createElement("section"),radarZone=document.createElement("section");
 cover.id="cover3";briefBar.id="brief3";radarZone.id="radar3";
 $(".greeting").before(cover);
@@ -700,7 +701,7 @@ function condensed(text){
  return scores.map((s,i)=>i).sort((a,b)=>scores[b]-scores[a]).slice(0,2).sort((a,b)=>a-b).map(i=>parts[i]).join(" ");
 }
 function trends(items){
- const keys=new Map(),skip=new Set("dans avec cette pour plus comme voici vous votre tout tous comment sont entre chez pourquoi encore notre sans sous fait leur ces après apres selon quand leurs faire aussi sera bien france monde jour jours nouveau nouvelle paris partir décembre decembre annee meilleur meilleurs jusqu votre avant quel quelle deux dont moins peut faut aux repondre meilleures mort morts depuis etre contre fait choix guide presque toutes meilleurs faire voir selon".split(" "));
+ const keys=new Map(),skip=new Set("dans avec cette pour plus comme voici vous votre tout tous comment sont entre chez pourquoi encore notre sans sous fait leur ces après apres selon quand leurs faire aussi sera bien france monde jour jours nouveau nouvelle paris partir décembre decembre annee meilleur meilleurs jusqu votre avant quel quelle deux dont moins peut faut aux repondre meilleures personne mort morts depuis etre contre fait choix guide presque toutes meilleurs faire voir selon".split(" "));
  for(const a of items){
   if(publicationTime(a)<Date.now()-72*hour)continue;
   const raw=a.title.match(/[\p{L}\d]+/gu)||[];
@@ -747,7 +748,10 @@ function displayCover(){
  <div class="dots3">${slides.map((_,i)=>`<button data-slide="${i}" aria-label="Couverture ${i+1}" aria-pressed="${i===slideIndex}"></button>`).join("")}</div></div>`;
 }
 cover.addEventListener("error",e=>{if(e.target.matches("img")&&e.target.isConnected){
- e.target.hidden=true
+ const a=slides[slideIndex];
+ if(!a||webLink(a.image)!==e.target.src)return;
+ lostPhotos.add(a.image);e.target.hidden=true;
+ if(lostPhotos.size<=6)render(true);
  }},true);
 cover.addEventListener("touchstart",e=>{touch3=e.touches.length===1?e.touches[0]:null},{passive:true});
 cover.addEventListener("touchend",e=>{
@@ -809,10 +813,10 @@ function edition3(list,q){
  if(!home)return list;
  const pool=list.filter(a=>webLink(a.url)&&publicationTime(a)>Date.now()-7*24*hour);
  brief=topPicks(pool.filter(a=>!["video","audio"].includes(a.type)),5);
- const photos=pool.filter(a=>webLink(a.image)&&a.type!=="video");
+ const photos=pool.filter(a=>webLink(a.image)&&!lostPhotos.has(a.image)&&!a.type);
  const scenic=photos.filter(a=>["Voyage","Paris","Design"].includes(a.category)&&publicationTime(a)>Date.now()-48*hour);
  scenic.sort((a,b)=>Number(b.category==="Voyage")-Number(a.category==="Voyage")||Number(a.title.length>80)-Number(b.title.length>80));
- const prev=slides[slideIndex];
+ const prev=slideIndex>0?slides[slideIndex]:null;
  slides=topPicks(settings().chrono?photos:[...scenic,...photos],3);
  slideIndex=Math.max(0,slides.findIndex(a=>a.id===prev?.id));
  displayCover();
@@ -826,11 +830,11 @@ html[data-theme] body{background:var(--paper);color:var(--ink);font-family:Manro
 html[data-theme] .app-shell{position:relative;max-width:760px;padding:0 20px calc(124px + env(safe-area-inset-bottom));isolation:isolate}
 html[data-theme] .topbar{position:relative;z-index:3;top:0;padding:calc(16px + env(safe-area-inset-top)) 0 0;margin:0;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;height:auto;color:inherit;gap:12px}
 html[data-theme] .topbar .brand{margin-right:auto;line-height:1;font-family:Arial,Helvetica,sans-serif;font-weight:1000;font-size:42px;letter-spacing:-3px;color:inherit;-webkit-text-stroke:1.6px}
-.topbar .brand span{color:#ff681c}.topbar .brand small,.topbar .brand:after,.main-tabs,.quote-card,.app-shell>footer,#digitalClock,.greeting,.topbar #refreshBtn,#feedStatus,.categories,.search-wrap{display:none!important}
+.topbar .brand span{display:inline-block;width:.16em;height:.16em;border-radius:50%;background:#ff681c;color:transparent;-webkit-text-stroke:0;vertical-align:baseline;overflow:hidden;margin-left:.05em}.topbar .brand small,.topbar .brand:after,.main-tabs,.quote-card,.app-shell>footer,#digitalClock,.greeting,.topbar #refreshBtn,#feedStatus,.categories,.search-wrap{display:none!important}
 #find3,.leadOpen,.leadSave,.dots3 button,#brief3 button,#radar3 button,.briefArticle,.save3{background:transparent;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
 #find3,#brief3 button,.leadSave,.save3{display:flex;align-items:center;justify-content:center;min-height:44px;min-width:40px}
 html[data-theme] .topbar #profileBtn{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;min-height:36px;border-radius:50%;border:1px solid #8888;font-size:16px;background:#8883;color:inherit;font-weight:800;box-shadow:none}
-[data-screen=home] .topbar{color:white!important;position:absolute!important;left:20px;right:20px}
+[data-screen=home] .topbar{background:transparent!important;box-shadow:none!important;border:0!important;color:white!important;position:absolute!important;left:20px;right:20px}
 html[data-theme] [data-screen=home] .brand{font-size:clamp(54px,15vw,72px);letter-spacing:-4px;-webkit-text-stroke:2.5px}
 [data-screen=home] .greeting{display:block!important;position:absolute;top:calc(clamp(78px,21vw,98px) + env(safe-area-inset-top));left:20px;z-index:2;padding:0;pointer-events:none}
 .greeting>div{display:flex;flex-direction:column-reverse}
@@ -1041,6 +1045,9 @@ function refreshStatus(message){
  status.setAttribute("role","status");
 }
 async function loadFeed(path,label,previous,assign,refreshStamp){
+ const cacheKey="daily-cache3:"+path.split("?")[0];
+ const cached=()=>cleanFeed(storedArray(cacheKey)).filter(a=>publicationTime(a)>Date.now()-30*24*hour);
+ const recover=()=>{if(!previous.length){const items=cached();if(items.length)assign(items)}};
  try{
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),15000);
@@ -1056,17 +1063,20 @@ async function loadFeed(path,label,previous,assign,refreshStamp){
   const warnings=failed.map(s=>s.source||label);
   if(!sources.length)warnings.push(label+" (sources non confirmées)");
   const fresh=cleanFeed(data.articles);
-  if(!fresh.length||sources.length&&failed.length===sources.length)return [...warnings,label+" (flux indisponible)"];
+  if(!fresh.length||sources.length&&failed.length===sources.length){recover();return [...warnings,label+" (flux indisponible)"]}
   if(fresh.length!==data.articles.length||fresh.some(a=>!a.date))warnings.push(label+" (données incomplètes)");
   const ids=new Set(fresh.map(a=>a.id));
   const offline=new Set(failed.map(s=>s.source));
-  assign([...fresh,...previous.filter(a=>offline.has(a.source)&&!ids.has(a.id))]);
+  const last=previous.length?previous:offline.size?cached():[];
+  const combined=[...fresh,...last.filter(a=>offline.has(a.source)&&!ids.has(a.id))];
+  assign(combined);
+  try{localStorage.setItem(cacheKey,JSON.stringify(combined.slice(0,100).map(articleSnapshot)))}catch{}
   if(!manualBatch&&!pendingReturn&&!firstPaint){
    firstPaint=true;
    render();
   }
   return warnings;
- }catch(error){console.warn("Flux "+label,error);return [label]}
+ }catch(error){recover();console.warn("Flux "+label,error);return [label]}
 }
 function loadTechFeed(stamp=null){return loadFeed("/api/feed?v=tech-20261203","Tech & IA",liveTechArticles,a=>liveTechArticles=a,stamp)}
 function loadFoodVideos(stamp=null){return loadFeed("/api/food","Food",liveFoodVideos,a=>liveFoodVideos=a,stamp)}
