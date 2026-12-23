@@ -81,27 +81,126 @@ let destination = "Tout";
 function persist(){localStorage.setItem("daily-saved",JSON.stringify(saved));localStorage.setItem("daily-saved-articles",JSON.stringify(savedArticles));$("#savedCount").textContent=saved.length}
 function toast(msg){const el=$("#toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),1800)}
 function escapeHTML(value=""){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function currentArticles(){return [...liveTechArticles,...liveFoodVideos,...liveParisArticles,...liveTravelArticles,...liveDiscoverArticles,...demoArticles.filter(article=>(article.category!=="Paris"||!liveParisArticles.length)&&(article.category!=="Voyage"||!liveTravelArticles.length)&&!liveDiscoverArticles.some(live=>live.category===article.category))]}
+function currentArticles(){return [...liveTechArticles,...liveFoodVideos,...liveParisArticles,...liveTravelArticles,...liveDiscoverArticles,...demoArticles.filter(article=>(article.category!=="Paris"||!liveParisArticles.length)&&(article.category!=="Food"||!liveFoodVideos.length)&&(article.category!=="Voyage"||!liveTravelArticles.length)&&!liveDiscoverArticles.some(live=>live.category===article.category))]}
 function allArticles(){const current=currentArticles();const ids=new Set(current.map(a=>a.id));return [...current,...savedArticles.filter(a=>saved.includes(a.id)&&!ids.has(a.id))]}
-function mixCategories(articles){
- const categories=["Food","Paris","Tech & IA","Design","Business","Voyage","Culture"];
- const groups=categories.map(name=>articles.filter(article=>article.category===name).sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0)));
- const positions=groups.map(()=>0), mixed=[];
- while(groups.some((group,index)=>positions[index]<group.length)){
-  groups.forEach((group,index)=>{if(positions[index]<group.length)mixed.push(group[positions[index]++])});
- }
- return [...mixed,...articles.filter(article=>!categories.includes(article.category))];
-}
 const publicationDayFormat=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"});
 function publicationTime(a){const t=Date.parse(a.date);return Number.isFinite(t)?t:0}
 function publicationDay(t){return t?publicationDayFormat.formatToParts(t).filter(p=>p.type!=="literal").map(p=>p.value).join("-"):""}
+const opened=new Set(storedArray("daily-opened-v2"));
+let rankedReads=new Set(opened), previousVisit=0, pendingReturn=null;
+try{
+ previousVisit=Number(localStorage.getItem("daily-visit-v2"))||0;
+ const point=JSON.parse(sessionStorage.getItem("daily-return"));
+ if(point&&Date.now()-point.at<1800000)pendingReturn=point;
+}catch{}
+function articleKey(a){return headlineUrl(a.url)||a.id}
+function rememberOpening(a,element){
+ const key=articleKey(a);
+ opened.delete(key);opened.add(key);
+ if(opened.size>800)opened.delete(opened.values().next().value);
+ try{
+  localStorage.setItem("daily-opened-v2",JSON.stringify([...opened]));
+  if(a.url)sessionStorage.setItem("daily-return",JSON.stringify({
+   at:Date.now(),key,top:element.getBoundingClientRect().top,tab,category,creator,destination,query
+  }));
+ }catch{}
+}
+function diversify(items,last){
+ const queue=items.slice(),ordered=[];
+ while(queue.length){
+  // Stay close to chronological and preference order.
+  const next=queue.slice(0,8).findIndex(a=>(a.source||a.label)!==last);
+  const [a]=queue.splice(Math.max(0,next),1);
+  ordered.push(a);last=a.source||a.label;
+ }
+ return ordered;
+}
 function recentFirst(articles,personal,headlines){
  let sorted=[...articles].sort((a,b)=>publicationTime(b)-publicationTime(a));
  if(headlines)sorted=uniqueHeadlines(sorted);
  if(!personal)return sorted;
- const days=new Map();
- for(const a of sorted){const d=publicationDay(publicationTime(a));if(!days.has(d))days.set(d,[]);days.get(d).push(a)}
- return [...days.values()].flatMap(group=>personalOrder(group));
+ const days=new Map(),result=[];
+ for(const a of sorted){
+  const d=publicationDay(publicationTime(a));
+  if(!days.has(d))days.set(d,[[],[]]);
+  days.get(d)[Number(rankedReads.has(articleKey(a)))].push(a);
+ }
+ for(const groups of days.values())for(const group of groups){
+  const last=result.at(-1);
+  result.push(...diversify(personalOrder(group),last?.source||last?.label));
+ }
+ return result;
+}
+const commonWords=new Set("a au aux avec ce ces cet cette dans de des du en et la le les l d un une pour par qui que qu sur son sa ses se il elle est sont vous nous voici comment pourquoi".split(" "));
+function signature(title){
+ const words=title.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"").match(/\d+(?:[.,]\d+)*|[\p{L}\d]+/gu)||[];
+ const terms=new Set(words.filter(w=>!commonWords.has(w)));
+ return {text:words.join(" "),terms,numbers:words.filter(w=>/\d/.test(w)).sort().join("|")};
+}
+function sameStory(a,b){
+ if(a.text===b.text&&a.text.length>=16)return true;
+ if(a.numbers!==b.numbers||Math.min(a.terms.size,b.terms.size)<5)return false;
+ let count=0;
+ for(const word of a.terms)if(b.terms.has(word))count++;
+ return count>=5&&2*count/(a.terms.size+b.terms.size)>=0.8;
+}
+function uniqueHeadlines(articles){
+ const ids=new Set(),links=new Set(),recent=[];
+ return articles.filter(a=>{
+  const link=headlineUrl(a.url);
+  if(ids.has(a.id)||(link&&links.has(link)))return false;
+  ids.add(a.id);if(link)links.add(link);
+  const time=publicationTime(a);
+  if(!time||!a.title)return true;
+  const sig=signature(a.title);
+  while(recent.length&&recent[0].time-time>86400000)recent.shift();
+  if(recent.some(old=>sameStory(old.sig,sig)))return false;
+  recent.push({time,sig});return true;
+ });
+}
+function webLink(value){
+ try{const u=new URL(value);return /^https?:$/.test(u.protocol)?u.href:""}catch{return ""}
+}
+function cleanFeed(items){
+ const now=Date.now();
+ return items.flatMap(a=>{
+  if(typeof a?.id!=="string"||!a.id.trim()||typeof a.title!=="string"||!a.title.trim()||!webLink(a.url))return [];
+  const t=publicationTime(a);
+  return [{...a,image:webLink(a.image),date:t>0&&t<=now+300000?a.date:""}];
+ });
+}
+let displayed=[];
+grid.addEventListener("click",event=>{
+ const button=event.target.closest("[data-save],.read-more");
+ if(!button)return;
+ if(button.hasAttribute("data-save"))return toggleSave(button.dataset.save);
+ const element=button.closest("article"),a=displayed[Number(element.dataset.index)];
+ if(!a)return;
+ rememberOpening(a,element);
+ if(!a.url){expanded=expanded===a.id?null:a.id;render()}
+});
+grid.addEventListener("error",event=>{
+ if(event.target.matches("img.article-image")){
+  const fallback=document.createElement("div");
+  fallback.className="article-image";
+  event.target.replaceWith(fallback);
+ }
+},true);
+function clearReturn(){try{sessionStorage.removeItem("daily-return")}catch{}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!pendingReturn)clearReturn()});
+window.addEventListener("pageshow",e=>{if(e.persisted)clearReturn()});
+function restoreReturn(){
+ const point=pendingReturn;
+ if(!point)return;
+ pendingReturn=null;clearReturn();
+ if(!displayed.some(a=>articleKey(a)===point.key)&&!allArticles().some(a=>articleKey(a)===point.key))return;
+ ({tab,category,creator,destination,query}=point);
+ $("#searchInput").value=query;
+ $("#clearSearch").style.display=query?"block":"none";
+ render();
+ const i=displayed.findIndex(a=>articleKey(a)===point.key);
+ const node=grid.children[i];
+ if(node)window.scrollBy({top:node.getBoundingClientRect().top-point.top,behavior:"instant"});
 }
 function publicationAge(a){
  const t=publicationTime(a);if(!t)return "Date inconnue";
@@ -112,11 +211,11 @@ function publicationAge(a){
  if(publicationDay(t)===publicationDay(yesterday))return "Hier";
  return new Intl.DateTimeFormat("fr-FR",{day:"numeric",month:"short",year:new Date(t).getFullYear()!==new Date(now).getFullYear()?"numeric":undefined,timeZone:"Europe/Paris"}).format(t);
 }
-function card(a){
+function card(a,index){
  const isSaved=saved.includes(a.id);
- const visual = a.image ? `<div class="article-image" style="background-image:url('${escapeHTML(a.image)}')" role="img" aria-label="Illustration de l'article"></div>` : `<div class="visual visual-${escapeHTML(a.visual||"tech")}" role="img" aria-label="Illustration de la rubrique ${escapeHTML(a.category)}"></div>`;
-const readAction = a.url ? `<a class="text-button read-more" href="${escapeHTML(a.url)}" target="_blank" rel="noopener noreferrer">${a.type==="video"?"Voir la vidéo ↗":a.type==="audio"?"Écouter le podcast ↗":"Lire l'article ↗"}</a>` : `<button class="text-button read-more" data-read="${escapeHTML(a.id)}">${expanded===a.id?"Réduire":"Lire la découverte"} ↗</button>`;
- return `<article class="article-card">${visual}<div class="article-content"><div class="meta"><span>${escapeHTML(a.label)}</span><span class="read-time">${escapeHTML(publicationAge(a))}</span></div><h3>${escapeHTML(a.title)}</h3><p>${escapeHTML(a.description)}</p>${expanded===a.id?`<p class="detail">${escapeHTML(a.detail||a.description)}</p>`:""}<div class="card-actions">${readAction}<button class="save-button ${isSaved?"saved":""}" data-save="${escapeHTML(a.id)}">${isSaved?"✓ Enregistré":"♡ Garder"}</button></div></div></article>`;
+ const visual = a.image && webLink(a.image) ? `<img class="article-image" style="display:block;object-fit:cover;height:auto" loading="${index<2?"eager":"lazy"}" decoding="async" alt="" src="${escapeHTML(a.image)}">` : `<div class="visual visual-${escapeHTML(a.visual||"tech")}" role="img" aria-label="Illustration de la rubrique ${escapeHTML(a.category)}"></div>`;
+const readAction = webLink(a.url) ? `<a class="text-button read-more" href="${escapeHTML(a.url)}" target="_blank" rel="noopener noreferrer">${a.type==="video"?"Voir la vidéo ↗":a.type==="audio"?"Écouter le podcast ↗":"Lire l'article ↗"}</a>` : `<button class="text-button read-more" data-read="${escapeHTML(a.id)}">${expanded===a.id?"Réduire":"Lire la découverte"} ↗</button>`;
+ return `<article class="article-card" data-index="${index}">${visual}<div class="article-content"><div class="meta"><span>${escapeHTML(a.label)}</span><span class="read-time">${escapeHTML(publicationAge(a))}</span></div><h3>${escapeHTML(a.title)}</h3><p>${escapeHTML(a.description)}</p>${expanded===a.id?`<p class="detail">${escapeHTML(a.detail||a.description)}</p>`:""}<div class="card-actions">${readAction}<button class="save-button ${isSaved?"saved":""}" data-save="${escapeHTML(a.id)}">${isSaved?"✓ Enregistré":"♡ Garder"}</button></div></div></article>`;
 }
 function headlineUrl(value){
  if(!value)return "";
@@ -129,29 +228,11 @@ function headlineUrl(value){
   return url.host.replace(/^www\./,"")+url.pathname.replace(/\/+$/,"")+url.search+(url.hash.startsWith("#/")?url.hash:"");
  }catch{return value}
 }
-function uniqueHeadlines(articles){
- const ids=new Set(), links=new Set(), titles=new Map(), leads=new Map();
- // Input is newest first. Keep other editions available in the source categories.
- return articles.filter(a=>{
-  const link=headlineUrl(a.url);
-  if((a.id&&ids.has(a.id))||(link&&links.has(link)))return false;
-  if(a.id)ids.add(a.id);
-  if(link)links.add(link);
-  const time=publicationTime(a);
-  if(!time||!a.title)return true;
-  const words=s=>(s.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"").match(/\d+(?:[.,]\d+)*|[\p{L}\d]+/gu)||[]);
-  const title=words(a.title).join(" ");
-  const lead=words(a.title.split(/\s*:\s+/,1)[0]).filter(w=>!["le","la","les","un","une","du","de","des","et","sont"].includes(w));
-  const key=lead.join(" ");
-  const prior=leads.get(key);
-  if(title.length>=20&&titles.get(title)-time<=86400000)return false;
-  if(lead.length>=5&&prior&&prior.source!==a.source&&prior.time-time<=43200000)return false;
-  titles.set(title,time);
-  leads.set(key,{time,source:a.source});
-  return true;
- });
-}
-function render(){
+function render(keepPosition=false){
+ const anchor=keepPosition&&scrollY>100&&tab==="feed"&&displayed.length?
+  Array.from(grid.children).find(node=>node.getBoundingClientRect().bottom>0):null;
+ const anchorKey=anchor&&articleKey(displayed[Number(anchor.dataset.index)]);
+ const anchorTop=anchor?.getBoundingClientRect().top;
  const q=query.toLocaleLowerCase("fr"), articles=allArticles();
 let list=articles.filter(a=>(category==="Tout"||a.category===category)&&(category!=="Voyage"||destination==="Tout"||a.destination===destination)&&(creator==="Tout"||(creator==="François-Régis Gaudry"?(a.creator===creator||a.source==="France Inter"):a.source===creator))&&(tab!=="saved"||saved.includes(a.id))&&[a.title,a.description,a.label,a.category,a.source||""].join(" ").toLocaleLowerCase("fr").includes(q));
 if(tab!=="saved"){
@@ -159,8 +240,19 @@ if(tab!=="saved"){
  list=recentFirst(list,headlines&&tab==="feed",headlines);
 }
  $("#feedTitle").textContent=tab==="saved"?"Tes favoris":tab==="feed"&&Object.values(preferences).some(values=>values.length)?"Pour toi":category==="Tout"?"À la une":"Explorer les univers";
- $("#itemCount").textContent=`${list.length} ${list.length>1?"DÉCOUVERTES":"DÉCOUVERTE"}`;
- grid.innerHTML=list.map(a=>card(a)).join("");
+ const count=tab==="feed"&&category==="Tout"&&!q&&previousVisit?
+  list.filter(a=>publicationTime(a)>previousVisit&&!opened.has(articleKey(a))).length:0;
+ const badge=$("#itemCount");
+ badge.textContent=count?("+"+count+" "+(count===1?"NOUVEAUTÉ":"NOUVEAUTÉS")):
+  list.length+" "+(list.length>1?"DÉCOUVERTES":"DÉCOUVERTE");
+ badge.style.color=count?"var(--orange)":"";
+ badge.setAttribute("aria-live","polite");
+ displayed=list;
+ grid.innerHTML=list.map(card).join("");
+ if(anchorKey){
+  const next=grid.children[list.findIndex(a=>articleKey(a)===anchorKey)];
+  if(next)window.scrollBy({top:next.getBoundingClientRect().top-anchorTop,behavior:"instant"});
+ }
  empty.classList.toggle("hidden",list.length>0);
  $("#savedCount").textContent=saved.length;
  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
@@ -170,8 +262,6 @@ if(tab!=="saved"){
  $("#travelDestinations").classList.toggle("hidden",category!=="Voyage"||tab==="saved");
  document.querySelectorAll("[data-destination]").forEach(b=>b.classList.toggle("active",b.dataset.destination===destination));
 document.querySelectorAll("[data-creator]").forEach(b=>b.classList.toggle("active",b.dataset.creator===creator));
- document.querySelectorAll("[data-save]").forEach(b=>b.addEventListener("click",()=>toggleSave(b.dataset.save)));
- document.querySelectorAll("[data-read]").forEach(b=>b.addEventListener("click",()=>{expanded=expanded===b.dataset.read?null:b.dataset.read;render()}));
 }
 function articleSnapshot(article){return {id:article.id,category:article.category,label:article.label,title:article.title,description:article.description,time:article.time,type:article.type,visual:article.visual,detail:article.detail,url:article.url,image:article.image,source:article.source,creator:article.creator,destination:article.destination,date:article.date}}
 async function toggleSave(id){
@@ -180,17 +270,17 @@ async function toggleSave(id){
  const wasSaved=saved.includes(id),oldSaved=[...saved],oldArticles=[...savedArticles];
  saved=wasSaved?saved.filter(x=>x!==id):[...saved,id];
  savedArticles=wasSaved?savedArticles.filter(a=>a.id!==id):[...savedArticles.filter(a=>a.id!==id),articleSnapshot(article)];
- persist();render();
+ persist();render(true);
  if(accountUser){
   const result=wasSaved?await favoritesRequest("DELETE","?user_id=eq."+encodeURIComponent(accountUser.id)+"&article_id=eq."+encodeURIComponent(id)):await favoritesRequest("POST","",[{user_id:accountUser.id,article_id:id,article_data:articleSnapshot(article)}]);
-  if(result.error){saved=oldSaved;savedArticles=oldArticles;persist();render();toast("Synchronisation impossible. Réessaie.");return}
+  if(result.error){saved=oldSaved;savedArticles=oldArticles;persist();render(true);toast("Synchronisation impossible. Réessaie.");return}
  }
  toast(wasSaved?"Retiré des favoris":"Ajouté à tes favoris");
 }
 function feedRequestUrl(path,refreshStamp){if(!refreshStamp)return path;const url=new URL(path,location.origin);url.searchParams.set("refresh",String(refreshStamp));return url.pathname+url.search;}
 let lastSuccessfulRefresh=0;
 try{lastSuccessfulRefresh=Number(localStorage.getItem("daily-last-successful-refresh"))||0}catch{}
-let refreshInProgress=false;
+let refreshInProgress=false,manualBatch=false,firstPaint=false;
 function refreshStatus(message){
  const status=$("#feedStatus");if(!status)return;
  const time=lastSuccessfulRefresh?new Intl.DateTimeFormat("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Europe/Paris"}).format(lastSuccessfulRefresh):"pas encore confirmée";
@@ -200,21 +290,29 @@ function refreshStatus(message){
 }
 async function loadFeed(path,label,previous,assign,refreshStamp){
  try{
-  const response=await fetch(feedRequestUrl(path,refreshStamp),{cache:"no-store"});
-  if(!response.ok)throw Error("HTTP "+response.status);
-  const data=await response.json();
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),15000);
+  let data;
+  try{
+   const response=await fetch(feedRequestUrl(path,refreshStamp),{cache:"no-store",signal:controller.signal});
+   if(!response.ok)throw Error("HTTP "+response.status);
+   data=await response.json();
+  }finally{clearTimeout(timeout)}
   if(!Array.isArray(data.articles))throw Error("Flux invalide");
   const sources=Array.isArray(data.sources)?data.sources:[];
   const failed=sources.filter(s=>s.error);
   const warnings=failed.map(s=>s.source||label);
   if(!sources.length)warnings.push(label+" (sources non confirmées)");
-  const allFailed=sources.length>0&&failed.length===sources.length;
-  if(!allFailed){
-   const fresh=data.articles;
-   const ids=new Set(fresh.map(a=>a.id));
-   assign(warnings.length?[...fresh,...previous.filter(a=>!ids.has(a.id))]:fresh);
+  const fresh=cleanFeed(data.articles);
+  if(!fresh.length||sources.length&&failed.length===sources.length)return [...warnings,label+" (flux indisponible)"];
+  if(fresh.length!==data.articles.length||fresh.some(a=>!a.date))warnings.push(label+" (données incomplètes)");
+  const ids=new Set(fresh.map(a=>a.id));
+  const offline=new Set(failed.map(s=>s.source));
+  assign([...fresh,...previous.filter(a=>offline.has(a.source)&&!ids.has(a.id))]);
+  if(!manualBatch&&!pendingReturn&&!firstPaint){
+   firstPaint=true;
+   render();
   }
-  render();
   return warnings;
  }catch(error){console.warn("Flux "+label,error);return [label]}
 }
@@ -226,17 +324,29 @@ function loadDiscoverFeed(stamp=null){return loadFeed("/api/discover?v=discover-
 async function refreshFeeds(manual=false){
  if(refreshInProgress)return false;
  refreshInProgress=true;
- const button=$("#refreshBtn");button.disabled=true;
+ manualBatch=manual;
+ const started=Date.now();
+ if(manual){pendingReturn=null;clearReturn()}
+ const button=$("#refreshBtn");if(button)button.disabled=true;
  refreshStatus("Actualisation en cours…");
  try{
  const stamp=manual?Date.now():null;
  const warnings=[...new Set((await Promise.all([loadTechFeed(stamp),loadFoodVideos(stamp),loadParisFeed(stamp),loadTravelFeed(stamp),loadDiscoverFeed(stamp)])).flat())];
+ if(manual){
+  try{previousVisit=Number(localStorage.getItem("daily-visit-v2"))||previousVisit}catch{}
+ }
+ rankedReads=new Set(opened);
+ render(!manual);
+ restoreReturn();
+ if(!warnings.length){
+  try{localStorage.setItem("daily-visit-v2",String(started))}catch{}
+ }
  if(!warnings.length&&manual){lastSuccessfulRefresh=Date.now();try{localStorage.setItem("daily-last-successful-refresh",String(lastSuccessfulRefresh))}catch{}}
  refreshStatus(warnings.length?"Actualisation partielle : "+warnings.join(", "):manual?"Actualisation réussie":"Flux chargés");
  if(manual)toast(warnings.length?"Certaines sources sont indisponibles":"Actualités actualisées !");
  return !warnings.length;
  }catch(error){refreshStatus("Actualisation impossible");if(manual)toast("Actualisation impossible");return false}
- finally{refreshInProgress=false;button.disabled=false}
+ finally{refreshInProgress=false;if(button)button.disabled=false}
 }
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{
  tab=b.dataset.tab;
@@ -277,7 +387,7 @@ async function syncPreferences(user){
  }else if(remote){preferences=cleanPreferences(remote)}
  else if(owner&&owner!==user.id){preferences=cleanPreferences({})}
  localStorage.setItem("daily-preferences-owner",user.id);
- persistPreferences();showPreferences();render();
+ persistPreferences();showPreferences();render(true);
  preferencesMessage("Tes préférences sont synchronisées.");
 }
 function queuePreferencesSave(){
@@ -327,7 +437,7 @@ async function syncFavorites(user){
  saved=[...new Set([...combined.map(row=>row.article_id),...unresolved])];
  savedArticles=combined.map(row=>row.article_data).filter(a=>a&&typeof a.id==="string"&&typeof a.title==="string");
  localStorage.setItem("daily-favorites-owner",user.id);
- persist();render();
+ persist();render(true);
  accountMessage("Tes favoris sont synchronisés.");
 }
 async function refreshAccount(){
@@ -364,10 +474,10 @@ $("#signOutBtn").addEventListener("click",async()=>{
  const {error}=token?await cloudRequest("/auth/v1/logout",{method:"POST",token}):{error:null};
  if(error){accountMessage("Déconnexion impossible. Réessaie.");return}
  saveTokens(null);
- accountUser=null;saved=[];savedArticles=[];preferences=cleanPreferences({});localStorage.removeItem("daily-preferences");localStorage.removeItem("daily-preferences-owner");localStorage.removeItem("daily-preferences-pending");persist();render();showAccount();accountMessage("Tu es déconnecté.");
+ accountUser=null;saved=[];savedArticles=[];preferences=cleanPreferences({});localStorage.removeItem("daily-preferences");localStorage.removeItem("daily-preferences-owner");localStorage.removeItem("daily-preferences-pending");persist();render(true);showAccount();accountMessage("Tu es déconnecté.");
 });
 refreshAccount();
-$("#refreshBtn").addEventListener("click",async()=>{if(refreshInProgress)return;await refreshFeeds(true);if(accountUser)await syncFavorites(accountUser)});
+$("#refreshBtn")?.addEventListener("click",async()=>{if(refreshInProgress)return;await refreshFeeds(true);if(accountUser)await syncFavorites(accountUser)});
 function updateDateTime(){
  const now=new Date();
  $("#todayLabel").textContent=new Intl.DateTimeFormat("fr-FR",{weekday:"long",day:"numeric",month:"long"}).format(now).toLocaleUpperCase("fr-FR");
@@ -375,6 +485,7 @@ function updateDateTime(){
  $("#digitalClock").dateTime=now.toISOString();
 }
 updateDateTime();setInterval(updateDateTime,1000);
-persist();render();
+persist();render(true);
 refreshFeeds().then(()=>{if(accountUser)syncFavorites(accountUser)});
 if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+
