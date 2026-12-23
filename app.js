@@ -668,6 +668,7 @@ grid.addEventListener("load",e=>e.target.classList?.remove("waiting22"),true);
 
 // DAILY 3 • immersive edition
 const glyphs={
+ themes:'<rect x="3" y="3" width="7" height="7" rx="1.7"/><rect x="14" y="3" width="7" height="7" rx="1.7"/><rect x="3" y="14" width="7" height="7" rx="1.7"/><rect x="14" y="14" width="7" height="7" rx="1.7"/>',
  home:'<path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/>',
  search:'<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
  radar:'<circle cx="12" cy="12" r="1.7" fill="currentColor"/><path d="M8 7a6.4 6.4 0 0 0 0 10M16 7a6.4 6.4 0 0 1 0 10M5 4a10.6 10.6 0 0 0 0 16M19 4a10.6 10.6 0 0 1 0 16"/>',
@@ -677,7 +678,7 @@ const glyphs={
  wave:'<path d="M2 10v4m4-8v12m4-16v20m4-15v10m4-13v16m4-11v6"/>'
 };
 function icon(k,filled=false){return `<svg width="24" height="24" viewBox="0 0 24 24" fill="${filled?"currentColor":"none"}" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${glyphs[k]}</svg>`}
-$(".bottom-nav").innerHTML=[["feed","home","Accueil"],["explore","search","Explorer"],["radar","radar","Radar"],["saved","save","Favoris"]].map(([key,i,label])=>`<button class="bottom-item" data-tab="${key}">${icon(i)}${label}</button>`).join("");
+$(".bottom-nav").innerHTML=[["feed","home","Accueil"],["explore","themes","Thèmes"],["radar","radar","Radar"],["saved","save","Favoris"]].map(([key,i,label])=>`<button class="bottom-item" data-tab="${key}">${icon(i)}${label}</button>`).join("");
 $("#profileBtn").textContent="D";
 const findButton=document.createElement("button");
 findButton.id="find3";findButton.innerHTML=icon("search");findButton.setAttribute("aria-label","Rechercher");
@@ -984,7 +985,7 @@ const publisherPanel=document.createElement("section");
 publisherPanel.id="sources31";
 $(".preference-section").before(publisherPanel);
 $(".preference-section fieldset").hidden=true;
-publisherPanel.innerHTML=`<details><summary>Mes 19 univers</summary><p>Choisis la place de chaque univers dans ton fil. Les favoris restent accessibles.</p>
+publisherPanel.innerHTML=`<details><summary>Mes 19 thèmes</summary><p>Choisis la place de chaque thème dans ton fil. Les favoris restent accessibles.</p>
  ${topics31.map((t,i)=>`<label>${escapeHTML(t)}<select data-priority="${i}"><option value="high">Prioritaire</option><option value="normal">Normal</option><option value="low">Découverte</option><option value="off">Désactivé</option></select></label>`).join("")}</details>
  <details><summary>Mes médias</summary><p id="editionDate31"></p><input type="search" id="sourceSearch31" placeholder="Rechercher un média" aria-label="Rechercher un média"><div id="mediaList31"></div></details><small>Réglages propres à cet appareil.</small>`;
 function showSources31(){
@@ -1018,7 +1019,7 @@ $("#categoryChips").insertAdjacentHTML("beforeend",topics31.slice(7).map(t=>`<bu
 $("#discover .tiny").textContent=topics31.length+" RUBRIQUES";
 const picker31=document.createElement("label");
 picker31.id="picker31";
-picker31.innerHTML='Univers<select aria-label="Tous les univers"><option value="Tout">À la une</option>'+topics31.map(t=>'<option>'+escapeHTML(t)+'</option>').join("")+'</select>';
+picker31.innerHTML='Thèmes<select aria-label="Tous les thèmes"><option value="Tout">À la une</option>'+topics31.map(t=>'<option>'+escapeHTML(t)+'</option>').join("")+'</select>';
 $("#categoryChips").before(picker31);
 picker31.addEventListener("change",e=>{
  clearSearchTerm();mode="";category=e.target.value;creator=destination="Tout";tab="explore";render();
