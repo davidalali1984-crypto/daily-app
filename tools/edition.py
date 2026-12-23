@@ -1,5 +1,6 @@
 """Build the public DAILY index. Only feed metadata is processed, never reader data."""
 import concurrent.futures as cf
+from html.parser import HTMLParser
 import calendar, datetime as dt, html, json, os, re, time, zipfile
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit, urlunsplit, parse_qsl, urlencode
@@ -30,8 +31,30 @@ def photo(e,base):
             if img:return img
     m=re.search(r'<img\b[^>]*?\bsrc=["\x27]([^"\x27]+)',e.get("summary",""),re.I)
     return link(m[1],base) if m else ""
-def read_source(row):
+class FeedLink(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links=[]
+    def handle_starttag(self,tag,attrs):
+        x=dict(attrs)
+        if tag=="link" and "alternate" in (x.get("rel") or "") and x.get("type") in ("application/rss+xml","application/atom+xml"):
+            self.links.append(x.get("href"))
+def discover(url):
+    site=urlsplit(url)
+    base="https://"+site.netloc+"/"
+    with requests.get(base,stream=True,timeout=(4,6)) as home:
+        home.raise_for_status()
+        head=next(home.iter_content(192000),b"").decode("utf-8","ignore")
+    scanner=FeedLink()
+    scanner.feed(head)
+    for href in scanner.links:
+        alt=link(href,base)
+        if alt and urlsplit(alt).hostname==site.hostname and alt!=url and "comment" not in alt.lower():return alt
+    return ""
+def read_source(row,allow_discovery=True):
     topic,lang,name,url=row
+    replacements={"MacGeneration":"https://www.macg.co/news/feed","Sortir à Paris":"https://www.sortiraparis.com/rss/sortir","Bangkok Post":"https://www.bangkokpost.com/rss/data/thailand.xml","Reporterre":"https://reporterre.net/spip.php?page=backend-simple"}
+    if allow_discovery:url=replacements.get(name,url)
     status={"source":name,"category":topic,"language":lang,"count":0}
     try:
         with requests.get(url,timeout=(4,9),stream=True,headers={"User-Agent":"DAILY/3.1 personal RSS reader","Accept":"application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9"}) as response:
@@ -57,15 +80,23 @@ def read_source(row):
                     a["originalTitle"]=title
                     a["originalDescription"]=a["description"]
                     last=cache.get(href,{})
-                    if last.get("originalTitle")==title and last.get("originalDescription")==a["description"]:
+                    if old.get("version")==2 and last.get("originalTitle")==title and last.get("originalDescription")==a["description"]:
                         a["title"],a["description"]=last["title"],last["description"]
                 items[href]=a
             except (TypeError,ValueError,IndexError,OverflowError):continue
         found=sorted(items.values(),key=lambda x:x["date"],reverse=True)[:12]
         status["count"]=len(found)
+        if not found and allow_discovery and not feed.entries:
+            alt=discover(url)
+            if alt:return read_source((topic,lang,name,alt),False)
         if not found:status["error"]="Aucun article récent" if feed.entries else "Format indisponible"
         return status,found
     except Exception as exc:
+        if allow_discovery and isinstance(exc,requests.HTTPError) and exc.response.status_code in (404,410):
+            try:
+                alt=discover(url)
+                if alt:return read_source((topic,lang,name,alt),False)
+            except requests.RequestException:pass
         status["error"]="HTTP "+str(exc.response.status_code) if isinstance(exc,requests.HTTPError) else "Indisponible"
         return status,[]
 
@@ -85,9 +116,12 @@ def translate(rows):
     print("New texts:",len(strings),flush=True)
     for start in range(0,len(strings),32):
         batch=strings[start:start+32]
-        results=tr.translate_batch(sp.encode(batch,out_type=str),beam_size=1,max_decoding_length=128,max_input_length=128,repetition_penalty=1.04)
+        results=tr.translate_batch(sp.encode([s.replace("’","'").replace("‘","'").replace("“",'"').replace("”",'"') for s in batch],out_type=str),beam_size=3,max_decoding_length=128,max_input_length=128,repetition_penalty=1.04)
         for src,res in zip(batch,results):
-            translated=sp.decode(res.hypotheses[0]).strip()
+            translated="".join(res.hypotheses[0]).replace("▁"," ").replace("<unk>","").strip()
+            translated=re.sub(r"\s+([,.)])",r"\1",translated)
+            translated=re.sub(r"\b([ldjtmnsLcD])'\s+",r"\1’",translated)
+            translated=" ".join(translated.split())
             if translated and len(translated)<max(80,len(src)*3):
                 for a,key in todo[src]:a[key]=translated
 
@@ -111,5 +145,5 @@ translate(articles)
 articles.sort(key=lambda a:a["date"],reverse=True)
 print("Translated:",sum("originalTitle" in a and a["title"]!=a["originalTitle"] for a in articles),flush=True)
 print("Topics:",sorted(set(a["category"] for a in articles)),flush=True)
-payload={"generatedAt":dt.datetime.now(dt.timezone.utc).isoformat(),"sources":statuses,"articles":articles}
+payload={"version":2,"generatedAt":dt.datetime.now(dt.timezone.utc).isoformat(),"sources":statuses,"articles":articles}
 out.write_text(json.dumps(payload,ensure_ascii=False,separators=(",",":"))+"\n")
