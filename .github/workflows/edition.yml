@@ -1,0 +1,54 @@
+name: DAILY international
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/edition.py', 'tools/sources.tsv', '.github/workflows/edition.yml']
+  schedule:
+    - cron: '21 */2 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: daily-international
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install translation runtime
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -q ctranslate2==4.6.0 sentencepiece==0.2.1 feedparser==6.0.12 requests==2.32.5
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/daily-model
+          key: argos-en-fr-1.9
+      - name: Prepare French translation
+        run: |
+          mkdir -p ~/.cache/daily-model
+          cd ~/.cache/daily-model
+          if [ ! -s fr.zip ]; then
+            curl -fsSL --retry 2 -o fr.zip https://argos-net.com/v1/translate-en_fr-1_9.argosmodel
+          fi
+          unzip -Z1 fr.zip | head -20
+      - name: Build and publish the edition
+        run: |
+          if [ ! -f tools/edition.py ] || [ ! -f tools/sources.tsv ]; then exit 0; fi
+          if git ls-remote --exit-code origin refs/heads/daily-editions >/dev/null; then
+            git fetch --depth 1 origin daily-editions
+            git worktree add --detach output FETCH_HEAD
+          else
+            git worktree add --detach output HEAD
+            cd output
+            git switch --orphan daily-editions
+            cd ..
+          fi
+          .venv/bin/python tools/edition.py
+          cd output
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add edition.json
+          git diff --cached --quiet || git commit -m "Refresh DAILY public feed metadata"
+          git push origin HEAD:refs/heads/daily-editions
