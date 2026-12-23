@@ -5,7 +5,13 @@ export default async function handler(req,res){
  try{
   const upstream=await fetch(target,{signal:AbortSignal.timeout(10000)});
   if(!upstream.ok)throw Error(String(upstream.status));
-  const {generatedAt,sources,articles}=await upstream.json();
+  let edition=await upstream.json();
+  // During the migration an edge node can retain the legacy tokenizer output.
+  if(!edition.version){
+   const stable=await fetch(target.replace("/daily-editions/","/c58431a1d6c6aaf07561e5bc2be3187233bdd7ae/"),{signal:AbortSignal.timeout(9000)});
+   if(stable.ok)edition=await stable.json();
+  }
+  const {generatedAt,sources,articles}=edition;
   if(!Array.isArray(articles)||!articles.length||!Array.isArray(sources))throw Error("Invalid edition");
   for(const a of articles){
    if(a.language==="en"){
