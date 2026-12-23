@@ -1,5 +1,5 @@
 // One cacheable read of the shared, pre-translated edition. No arbitrary upstream URLs.
-const target="https://raw.githubusercontent.com/davidalali1984-crypto/daily-app/daily-editions/edition.json";
+const target="https://raw.githubusercontent.com/davidalali1984-crypto/daily-app/daily-editions/edition.json?format=2";
 export default async function handler(req,res){
  if(req.method!=="GET")return res.status(405).end();
  try{
@@ -7,6 +7,12 @@ export default async function handler(req,res){
   if(!upstream.ok)throw Error(String(upstream.status));
   const {generatedAt,sources,articles}=await upstream.json();
   if(!Array.isArray(articles)||!articles.length||!Array.isArray(sources))throw Error("Invalid edition");
+  for(const a of articles){
+   if(a.language==="en"){
+    a.title=a.title.replaceAll("▁"," ");
+    a.description=(a.description||"").replaceAll("▁"," ");
+   }
+  }
   res.setHeader("Cache-Control","public, max-age=60, s-maxage=600, stale-while-revalidate=1800");
   if(req.query?.view==="status"){
    const english=articles.filter(a=>a.language==="en");
