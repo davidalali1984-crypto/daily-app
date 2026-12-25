@@ -556,7 +556,7 @@ async function loadAllowedText(a){
   if(!current()||text.length<=(english?(a.originalDescription||""):availableText(a)).length+100)return false;
   if(english){
    $("#englishBody").textContent=text;
-   $("#englishLabel").textContent="Lire le texte en anglais";
+   $("#englishLabel").textContent="Texte original en anglais";
    $("#original31").open=true;
   }else readerCopy(a,text,label);
   restoreParagraph(a);return true;
@@ -568,7 +568,7 @@ async function loadAllowedText(a){
     if(response.ok){
      const data=await response.json();
      const entry=data.items.find(row=>headlineUrl(row.url)===headlineUrl(a.url));
-     if(entry&&present(entry.text,"Texte du flux"))return;
+     if(entry&&present(entry.text,entry.text.length<950?"Extrait":"Lecture dans DAILY"))return;
     }
    }catch{}
   }
@@ -610,18 +610,41 @@ function showVideo(id){
  $("#readingFrame").replaceChildren(frame);
  $("#readingFrame").className="movie";
 }
+const openingChoice=document.createElement("label");
+openingChoice.className="theme-choice";
+openingChoice.innerHTML='<span>Ouverture des articles</span><select id="openingChoice" aria-label="Ouverture des articles"><option value="daily">Dans DAILY</option><option value="source">Site du média</option></select>';
+$(".preference-section").before(openingChoice);
+openingChoice.addEventListener("change",e=>{
+ settings().direct=e.target.value==="source";storeActivity();
+});
+let feedPosition=0;
 function openReader(a){
- reading=a;
  const url=webLink(a.url),video=mediaId(a);
- reader.innerHTML=`<div class="readerTools"><button class="text-button" data-rc="close">‹ Retour</button><button data-rc="minus" aria-label="Réduire le texte">A−</button><button data-rc="plus" aria-label="Agrandir le texte">A+</button></div>
- <small>${escapeHTML(a.source||a.label)} · ${escapeHTML(publicationAge(a))}</small>
+ if(settings().direct&&url&&!video&&a.type!=="audio"){
+  window.open(url,"_blank","noopener,noreferrer");return;
+ }
+ readerRequest?.abort();readerRequest=null;
+ clearTimeout(readerTimer);
+ reading=a;feedPosition=scrollY;
+ const image=video?"":webLink(a.image);
+ reader.innerHTML=`<div class="readerTools">
+  <strong>DAILY<span>.</span></strong>
+  <button type="button" data-rc="minus" aria-label="Réduire le texte">A−</button>
+  <button type="button" data-rc="plus" aria-label="Agrandir le texte">A+</button>
+  <form method="dialog"><button autofocus type="submit" data-rc="close" aria-label="Fermer l’article"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19"/></svg></button></form>
+ </div>
+ <div class="readerPage">
+ <div class="readerSource">${escapeHTML(a.source||a.label)}<span>${escapeHTML(publicationAge(a))}</span></div>
  <h2 id="readingTitle">${escapeHTML(a.title)}</h2>
  <small id="readingKind"></small>
- <div class="readerLinks">${url?`<a class="sourceLink" href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">${video?"Voir sur YouTube":a.type==="audio"?"Écouter sur le site":a.language==="en"?"Lire sur le site en anglais":"Lire sur le site du média"} ↗</a>`:""}</div>
- <small id="readerProgress" role="status" hidden>Recherche du texte disponible…</small>
- <details id="summary3" hidden></details><div id="readingCopy"></div>
+ ${image?`<img class="readerPhoto" alt="" src="${escapeHTML(image)}" decoding="async" referrerpolicy="no-referrer">`:""}
+ <div id="readingFrame"></div>
+ <div id="readingCopy"></div>
+ <small id="readerProgress" role="status" hidden>Chargement de la suite…</small>
  ${a.language==="en"?`<details id="original31"><summary id="englishLabel">Traduction automatique · Voir l’anglais</summary><p lang="en"><b>${escapeHTML(a.originalTitle)}</b></p><div id="englishBody" lang="en">${escapeHTML(a.originalDescription)}</div></details>`:""}
- <div id="readingFrame"></div>`;
+ <details id="summary3" hidden></details>
+ <div class="readerLinks">${url?`<a class="sourceLink" href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">${video?"Voir sur YouTube":a.type==="audio"?"Écouter sur le site":a.language==="en"?"Original en anglais":"Article original"} ↗</a>`:""}</div>
+ </div>`;
  reader.showModal();reader.scrollTop=0;readingSize(0);
  if(video){$("#readingKind").textContent="Vidéo";showVideo(video)}
  else{
@@ -630,15 +653,25 @@ function openReader(a){
   if(url&&a.type!=="audio"){$("#readerProgress").hidden=false;loadAllowedText(a)}
  }
 }
+reader.addEventListener("error",e=>{if(e.target.matches?.(".readerPhoto"))e.target.hidden=true},true);
 reader.addEventListener("click",e=>{
  const cmd=e.target.closest("[data-rc]")?.dataset.rc;
- if(cmd==="close"||e.target===reader)reader.close();
+ if(cmd==="close"){
+  e.preventDefault();reader.close();return;
+ }
+ if(e.target===reader){
+  const box=reader.getBoundingClientRect();
+  if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)reader.close();
+ }
  if(cmd==="plus"||cmd==="minus")readingSize(cmd==="plus"?1:-1);
 });
 reader.addEventListener("scroll",()=>{clearTimeout(readerTimer);readerTimer=setTimeout(bookmark,350)},{passive:true});
 window.addEventListener("pagehide",bookmark);
 reader.addEventListener("close",()=>{
+ if(reader.open)return;
+ clearTimeout(readerTimer);
  bookmark();readerRequest?.abort();readerRequest=null;reader.innerHTML="";reading=null;clearReturn();
+ if(scrollY!==feedPosition)window.scrollTo({top:feedPosition,behavior:"instant"});
  if(settings().unread&&tab!=="saved"&&!query)render(true);
 });
 appearance.textContent+=`
@@ -657,18 +690,29 @@ appearance.textContent+=`
 #filterBox label:last-of-type{justify-content:flex-start}
 #filterBox input{accent-color:var(--orange);width:18px;height:18px}
 #filterBox select,.readerTools button:not(.text-button){padding:9px 12px;color:inherit;font:inherit;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
-#dailyReader{width:min(720px,calc(100% - 18px));padding:0 22px 28px;background:var(--paper);color:var(--ink);overscroll-behavior:contain;overflow-wrap:anywhere;scroll-behavior:auto}
-#dailyReader::backdrop{background:#0009}
-body:has(#dailyReader[open]){overflow:hidden}
-.readerTools{position:sticky;top:0;padding:14px 0;background:var(--paper);z-index:2;margin-bottom:12px;border-bottom:1px solid var(--line)}
-.readerTools button{min-height:44px}
-.readerTools button:first-child{margin-right:auto}
-#readingTitle{font-size:clamp(23px,1.42em,34px);line-height:1.18;margin:12px 0}
-#readingCopy{white-space:pre-line;font-size:var(--reading);line-height:1.7;margin:16px 0 22px}
-.readerLinks{flex-wrap:wrap;margin:12px 0 18px}
+#dailyReader{width:min(720px,100%);height:94dvh;max-height:94dvh;max-width:100%;padding:0;border:1px solid var(--line);background:var(--paper);color:var(--ink);overscroll-behavior:contain;overflow-wrap:anywhere;scroll-behavior:auto}
+#dailyReader::backdrop{background:#000a}
+html:has(#dailyReader[open]),body:has(#dailyReader[open]){overflow:hidden}
+#dailyReader .readerTools{position:sticky;top:0;z-index:5;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:var(--paper);border-bottom:1px solid var(--line)}
+.readerTools strong{margin-right:auto;letter-spacing:-1.6px;font-size:23px;font-weight:1000}
+.readerTools strong span,.readerSource{color:var(--orange)}
+#dailyReader .readerTools button{display:grid;place-items:center;min-height:44px;min-width:44px;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer;font-weight:700;touch-action:manipulation}
+#dailyReader .readerTools form{margin:0 0 0 6px}
+#dailyReader .readerTools [data-rc=close]{background:#8882}
+#dailyReader .readerTools button:active{background:#ff681c55}
+.readerTools svg{pointer-events:none}
+.readerPage{padding:26px clamp(20px,5vw,44px) calc(38px + env(safe-area-inset-bottom))}
+.readerSource{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;letter-spacing:.65px;font-weight:800;text-transform:uppercase}
+.readerSource span{color:var(--muted);font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;white-space:nowrap}
+#dailyReader #readingTitle{font-size:clamp(27px,6.6vw,36px);line-height:1.13;letter-spacing:-.9px;margin:12px 0;text-wrap:pretty}
+#dailyReader .readerPhoto{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:15px;margin-top:20px}
+#readingCopy{white-space:pre-line;font-size:var(--reading);line-height:1.65;margin:20px 0;letter-spacing:.002em}
+.readerLinks{margin:24px 0 0;border-top:1px solid var(--line);padding-top:10px}
 #readingFrame iframe{display:block;width:100%;border:0;border-radius:12px}
-.movie iframe{aspect-ratio:16/9}
-#dailyReader .sourceLink{display:flex;align-items:center;justify-content:center;text-align:center;min-height:46px;width:100%;padding:10px 12px;color:#14100d;background:#ff762e;border-radius:14px;font-weight:800;font-size:15px;text-decoration:none}
+.movie iframe{aspect-ratio:16/9;margin-top:18px}
+#dailyReader .sourceLink{display:inline-flex;align-items:center;min-height:46px;color:var(--orange);font-size:15px;font-weight:700;text-decoration:none}
+#openingChoice{max-width:54%}
+@media(max-width:720px){#dailyReader{inset:0;width:100%;height:100vh;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0}}
 #dailyReader #englishBody{white-space:pre-line;font-size:var(--reading);line-height:1.7;color:var(--ink)}
 #dailyReader #readerProgress{margin:8px 0}
 #dailyReader .readerLinks:empty{display:none}
@@ -1315,6 +1359,7 @@ document.querySelectorAll("[data-pref-kind]").forEach(input=>input.addEventListe
  if(accountUser){localStorage.setItem("daily-preferences-pending","true");queuePreferencesSave()}
 }));
 function showAccount(){
+ $("#openingChoice").value=settings().direct?"source":"daily";
  showSources31();
  updateStats();
  $("#accountForm").classList.toggle("hidden",!!accountUser);
@@ -1394,5 +1439,3 @@ persist();render(true);
 if(!currentArticles().some(a=>a.url))grid.innerHTML=Array(3).fill('<div class="article-card" aria-hidden="true"><div class="article-image waiting22"></div></div>').join("");
 refreshFeeds().then(()=>{if(accountUser)syncFavorites(accountUser)});
 if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
-
-
