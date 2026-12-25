@@ -190,11 +190,11 @@ function cleanFeed(items){
 let shelf="all",activity,activityKey;
 const regions={"AF":["Afghanistan","Afghanistan"],"ZA":["Afrique du Sud","South Africa"],"AL":["Albanie","Albania"],"DZ":["Algérie","Algeria"],"DE":["Allemagne","Germany"],"AD":["Andorre","Andorra"],"AO":["Angola","Angola"],"AI":["Anguilla","Anguilla"],"AQ":["Antarctique","Antarctica"],"AG":["Antigua-et-Barbuda","Antigua & Barbuda"],"SA":["Arabie saoudite","Saudi Arabia"],"AR":["Argentine","Argentina"],"AM":["Arménie","Armenia"],"AW":["Aruba","Aruba"],"AU":["Australie","Australia"],"AT":["Autriche","Austria"],"AZ":["Azerbaïdjan","Azerbaijan"],"BS":["Bahamas","Bahamas"],"BH":["Bahreïn","Bahrain"],"BD":["Bangladesh","Bangladesh"],"BB":["Barbade","Barbados"],"BE":["Belgique","Belgium"],"BZ":["Belize","Belize"],"BM":["Bermudes","Bermuda"],"BT":["Bhoutan","Bhutan"],"BY":["Biélorussie","Belarus"],"BO":["Bolivie","Bolivia"],"BA":["Bosnie-Herzégovine","Bosnia & Herzegovina"],"BW":["Botswana","Botswana"],"BN":["Brunei","Brunei"],"BR":["Brésil","Brazil"],"BG":["Bulgarie","Bulgaria"],"BF":["Burkina Faso","Burkina Faso"],"BI":["Burundi","Burundi"],"BJ":["Bénin","Benin"],"KH":["Cambodge","Cambodia"],"CM":["Cameroun","Cameroon"],"CA":["Canada","Canada"],"CV":["Cap-Vert","Cape Verde"],"CL":["Chili","Chile"],"CN":["Chine","China"],"CY":["Chypre","Cyprus"],"CO":["Colombie","Colombia"],"KM":["Comores","Comoros"],"CG":["Congo-Brazzaville","Congo - Brazzaville"],"CD":["Congo-Kinshasa","Congo - Kinshasa"],"KP":["Corée du Nord","North Korea"],"KR":["Corée du Sud","South Korea"],"CR":["Costa Rica","Costa Rica"],"HR":["Croatie","Croatia"],"CU":["Cuba","Cuba"],"CW":["Curaçao","Curaçao"],"CI":["Côte d’Ivoire","Côte d’Ivoire"],"DK":["Danemark","Denmark"],"DJ":["Djibouti","Djibouti"],"DM":["Dominique","Dominica"],"EG":["Égypte","Egypt"],"AE":["Émirats arabes unis","United Arab Emirates"],"EC":["Équateur","Ecuador"],"ER":["Érythrée","Eritrea"],"ES":["Espagne","Spain"],"EE":["Estonie","Estonia"],"SZ":["Eswatini","Eswatini"],"VA":["État de la Cité du Vatican","Vatican City"],"US":["États-Unis","United States"],"ET":["Éthiopie","Ethiopia"],"FJ":["Fidji","Fiji"],"FI":["Finlande","Finland"],"FR":["France","France"],"GA":["Gabon","Gabon"],"GM":["Gambie","Gambia"],"GH":["Ghana","Ghana"],"GI":["Gibraltar","Gibraltar"],"GD":["Grenade","Grenada"],"GL":["Groenland","Greenland"],"GR":["Grèce","Greece"],"GP":["Guadeloupe","Guadeloupe"],"GU":["Guam","Guam"],"GT":["Guatemala","Guatemala"],"GG":["Guernesey","Guernsey"],"GN":["Guinée","Guinea"],"GQ":["Guinée équatoriale","Equatorial Guinea"],"GW":["Guinée-Bissau","Guinea-Bissau"],"GY":["Guyana","Guyana"],"GF":["Guyane française","French Guiana"],"GE":["Géorgie","Georgia"],"GS":["Géorgie du Sud-et-les Îles Sandwich du Sud","South Georgia & South Sandwich Islands"],"HT":["Haïti","Haiti"],"HN":["Honduras","Honduras"],"HK":["Hong Kong","Hong Kong SAR China"],"HU":["Hongrie","Hungary"],"IN":["Inde","India"],"ID":["Indonésie","Indonesia"],"IQ":["Irak","Iraq"],"IR":["Iran","Iran"],"IE":["Irlande","Ireland"],"IS":["Islande","Iceland"],"IL":["Israël","Israel"],"IT":["Italie","Italy"],"JM":["Jamaïque","Jamaica"],"JP":["Japon","Japan"],"JE":["Jersey","Jersey"],"JO":["Jordanie","Jordan"],"KZ":["Kazakhstan","Kazakhstan"],"KE":["Kenya","Kenya"],"KG":["Kirghizstan","Kyrgyzstan"],"KI":["Kiribati","Kiribati"],"XK":["Kosovo","Kosovo"],"KW":["Koweït","Kuwait"],"RE":["La Réunion","Réunion"],"LA":["Laos","Laos"],"LS":["Lesotho","Lesotho"],"LV":["Lettonie","Latvia"],"LB":["Liban","Lebanon"],"LR":["Liberia","Liberia"],"LY":["Libye","Libya"],"LI":["Liechtenstein","Liechtenstein"],"LT":["Lituanie","Lithuania"],"LU":["Luxembourg","Luxembourg"],"MO":["Macao","Macao SAR China"],"MK":["Macédoine du Nord","North Macedonia"],"MG":["Madagascar","Madagascar"],"MY":["Malaisie","Malaysia"],"MW":["Malawi","Malawi"],"MV":["Maldives","Maldives"],"ML":["Mali","Mali"],"MT":["Malte","Malta"],"MA":["Maroc","Morocco"],"MQ":["Martinique","Martinique"],"MU":["Maurice","Mauritius"],"MR":["Mauritanie","Mauritania"],"YT":["Mayotte","Mayotte"],"MX":["Mexique","Mexico"],"FM":["Micronésie","Micronesia"],"MD":["Moldavie","Moldova"],"MC":["Monaco","Monaco"],"MN":["Mongolie","Mongolia"],"MS":["Montserrat","Montserrat"],"ME":["Monténégro","Montenegro"],"MZ":["Mozambique","Mozambique"],"MM":["Myanmar (Birmanie)","Myanmar (Burma)"],"NA":["Namibie","Namibia"],"NR":["Nauru","Nauru"],"NI":["Nicaragua","Nicaragua"],"NE":["Niger","Niger"],"NG":["Nigeria","Nigeria"],"NU":["Niue","Niue"],"NO":["Norvège","Norway"],"NC":["Nouvelle-Calédonie","New Caledonia"],"NZ":["Nouvelle-Zélande","New Zealand"],"NP":["Népal","Nepal"],"OM":["Oman","Oman"],"UG":["Ouganda","Uganda"],"UZ":["Ouzbékistan","Uzbekistan"],"PK":["Pakistan","Pakistan"],"PW":["Palaos","Palau"],"PS":["Palestine","Palestinian Territories"],"PA":["Panama","Panama"],"PG":["Papouasie-Nouvelle-Guinée","Papua New Guinea"],"PY":["Paraguay","Paraguay"],"NL":["Pays-Bas","Netherlands"],"BQ":["Pays-Bas caribéens","Caribbean Netherlands"],"PH":["Philippines","Philippines"],"PL":["Pologne","Poland"],"PF":["Polynésie française","French Polynesia"],"PR":["Porto Rico","Puerto Rico"],"PT":["Portugal","Portugal"],"PE":["Pérou","Peru"],"QA":["Qatar","Qatar"],"RO":["Roumanie","Romania"],"GB":["Royaume-Uni","United Kingdom"],"RU":["Russie","Russia"],"RW":["Rwanda","Rwanda"],"CF":["République centrafricaine","Central African Republic"],"DO":["République dominicaine","Dominican Republic"],"EH":["Sahara occidental","Western Sahara"],"BL":["Saint-Barthélemy","St. Barthélemy"],"KN":["Saint-Christophe-et-Niévès","St. Kitts & Nevis"],"SM":["Saint-Marin","San Marino"],"MF":["Saint-Martin","St. Martin"],"SX":["Saint-Martin (partie néerlandaise)","Sint Maarten"],"PM":["Saint-Pierre-et-Miquelon","St. Pierre & Miquelon"],"VC":["Saint-Vincent-et-les Grenadines","St. Vincent & Grenadines"],"SH":["Sainte-Hélène","St. Helena"],"LC":["Sainte-Lucie","St. Lucia"],"SV":["Salvador","El Salvador"],"WS":["Samoa","Samoa"],"AS":["Samoa américaines","American Samoa"],"ST":["Sao Tomé-et-Principe","São Tomé & Príncipe"],"RS":["Serbie","Serbia"],"SC":["Seychelles","Seychelles"],"SL":["Sierra Leone","Sierra Leone"],"SG":["Singapour","Singapore"],"SK":["Slovaquie","Slovakia"],"SI":["Slovénie","Slovenia"],"SO":["Somalie","Somalia"],"SD":["Soudan","Sudan"],"SS":["Soudan du Sud","South Sudan"],"LK":["Sri Lanka","Sri Lanka"],"CH":["Suisse","Switzerland"],"SR":["Suriname","Suriname"],"SE":["Suède","Sweden"],"SJ":["Svalbard et Jan Mayen","Svalbard & Jan Mayen"],"SY":["Syrie","Syria"],"SN":["Sénégal","Senegal"],"TJ":["Tadjikistan","Tajikistan"],"TZ":["Tanzanie","Tanzania"],"TW":["Taïwan","Taiwan"],"TD":["Tchad","Chad"],"CZ":["Tchéquie","Czechia"],"TF":["Terres australes françaises","French Southern Territories"],"IO":["Territoire britannique de l’océan Indien","British Indian Ocean Territory"],"TH":["Thaïlande","Thailand"],"TL":["Timor oriental","Timor-Leste"],"TG":["Togo","Togo"],"TK":["Tokelau","Tokelau"],"TO":["Tonga","Tonga"],"TT":["Trinité-et-Tobago","Trinidad & Tobago"],"TN":["Tunisie","Tunisia"],"TM":["Turkménistan","Turkmenistan"],"TR":["Turquie","Türkiye"],"TV":["Tuvalu","Tuvalu"],"UA":["Ukraine","Ukraine"],"UY":["Uruguay","Uruguay"],"VU":["Vanuatu","Vanuatu"],"VE":["Venezuela","Venezuela"],"VN":["Viêt Nam","Vietnam"],"WF":["Wallis-et-Futuna","Wallis & Futuna"],"YE":["Yémen","Yemen"],"ZM":["Zambie","Zambia"],"ZW":["Zimbabwe","Zimbabwe"],"BV":["Île Bouvet","Bouvet Island"],"CX":["Île Christmas","Christmas Island"],"NF":["Île Norfolk","Norfolk Island"],"IM":["Île de Man","Isle of Man"],"KY":["Îles Caïmans","Cayman Islands"],"CC":["Îles Cocos","Cocos (Keeling) Islands"],"CK":["Îles Cook","Cook Islands"],"FO":["Îles Féroé","Faroe Islands"],"HM":["Îles Heard-et-MacDonald","Heard & McDonald Islands"],"FK":["Îles Malouines","Falkland Islands"],"MP":["Îles Mariannes du Nord","Northern Mariana Islands"],"MH":["Îles Marshall","Marshall Islands"],"PN":["Îles Pitcairn","Pitcairn Islands"],"SB":["Îles Salomon","Solomon Islands"],"TC":["Îles Turques-et-Caïques","Turks & Caicos Islands"],"VG":["Îles Vierges britanniques","British Virgin Islands"],"VI":["Îles Vierges des États-Unis","U.S. Virgin Islands"],"UM":["Îles mineures éloignées des États-Unis","U.S. Outlying Islands"],"AX":["Îles Åland","Åland Islands"]};
 const placeAliases={
- US:"usa|u s a|u s|washington dc|new york|los angeles|san francisco|californie|california|floride|florida|miami|chicago|texas|las vegas|boston|white house|maison blanche",
+ US:"usa|etats unis d amerique|washington|trump|biden|pentagone|silicon valley|wall street|americain|americaine|americains|americaines|u s a|u s|washington dc|new york|los angeles|san francisco|californie|california|floride|florida|miami|chicago|texas|las vegas|boston|white house|maison blanche",
  GB:"uk|u k|britain|grande bretagne|angleterre|england|london|londres|ecosse|scotland|wales|pays de galles|manchester",
  CA:"toronto|montreal|quebec|vancouver|ottawa",AU:"sydney|melbourne|brisbane|canberra",IN:"new delhi|delhi|mumbai|bombay|bangalore|bengaluru",
  CN:"pekin|beijing|shanghai|shenzhen",JP:"tokyo|osaka|kyoto",TH:"bangkok|chiang mai|phuket|koh samui",ID:"bali|jakarta",KR:"seoul|south korea",KP:"pyongyang|north korea",
- FR:"paris|lyon|marseille|bordeaux",IT:"rome|milan|naples",DE:"berlin|munich",ES:"madrid|barcelone|barcelona",PT:"lisbonne|lisbon",IE:"dublin",
+ FR:"paris|francais|francaise|francaises|hexagone|ile de france|bretagne|lille|nantes|toulouse|montpellier|strasbourg|rennes|alsace|normandie|corse|lyon|marseille|bordeaux",IT:"rome|milan|naples",DE:"berlin|munich",ES:"madrid|barcelone|barcelona",PT:"lisbonne|lisbon",IE:"dublin",
  UA:"kiev|kyiv|donbass",RU:"moscou|moscow|kremlin",IL:"tel aviv",PS:"gaza|cisjordanie|west bank",IR:"teheran|tehran",LB:"beyrouth|beirut",AE:"dubai|abou dhabi|abu dhabi|uae",TR:"istanbul|ankara",BR:"rio de janeiro|sao paulo",CD:"rdc|kinshasa",CG:"brazzaville"
 };
 const placeWords=Object.fromEntries(Object.entries(regions).map(([id,names])=>[id,[...new Set([...names,...(placeAliases[id]||"").split("|")].map(fold).filter(Boolean))].map(s=>" "+s+" ")]));
@@ -203,8 +203,33 @@ function hiddenPlace(a){
  const headline=" "+fold([a.title,a.originalTitle,a.destination].filter(Boolean).join(" "))+" ";
  return activity.countries.some(id=>placeWords[id].some(word=>headline.includes(word)));
 }
+const outsideFrance=new RegExp(" (?:"+Object.entries(placeWords).filter(([id])=>id!=="FR").flatMap(([,words])=>words.map(w=>w.trim())).join("|")+") ");
+const geography=new WeakMap();
+function franceRelevance(a){
+ if(geography.has(a))return geography.get(a);
+ const title=" "+fold(a.title)+" ";
+ const local=a.category==="Paris"||placeWords.FR.some(w=>title.includes(w))||/ (elysee|matignon|assemblee nationale|sncf|ratp|macron|insee|cac 40) /.test(title);
+ const abroad=outsideFrance.test(title)||/\bUS\b/.test(a.title)||a.destination&&a.destination!=="France"||["Monde","Asie & Thaïlande","Voyage"].includes(a.category)||["Le Monde International","Courrier international","RFI","France 24","Gavroche Thaïlande","Thaïlande-Fr"].includes(a.source);
+ const relevance=local?1:abroad?-1:0;
+ geography.set(a,relevance);
+ return relevance;
+}
+function frontPage(a){
+ return (activity.homeLanguage!=="themes"||a.language!=="en")&&(!activity.focusFrance||franceRelevance(a)>=0);
+}
 function homeMix(items){
- const limit=activity.mix;
+ if(activity.focusFrance&&!settings().chrono){
+  for(let i=0;i<items.length;){
+   const day=publicationDay(publicationTime(items[i]));
+   let end=i+1;
+   while(end<items.length&&end<i+6&&publicationDay(publicationTime(items[end]))===day&&rankedReads.has(articleKey(items[i]))===rankedReads.has(articleKey(items[end])))end++;
+   items.splice(i,end-i,...items.slice(i,end).sort((a,b)=>franceRelevance(b)-franceRelevance(a)));
+   i=end;
+  }
+ }
+ if(activity.homeLanguage==="themes")return items;
+
+ const limit=activity.homeLanguage;
  if(limit==="all")return items;
  const result=[],score=buildScores(),english=items.filter(a=>a.language==="en"&&score(a)>=0);
  const priority=a=>level31(a.category)==="high"||preferences.destinations.includes(a.destination)||preferences.creators.includes(a.creator||a.source);
@@ -249,7 +274,7 @@ function loadActivity(owner){
  rankedReads=new Set(opened);
  let data;
  try{data=JSON.parse(localStorage.getItem(activityKey))}catch{}
- activity={mix:["all","light","themes"].includes(data?.mix)?data.mix:"light",
+ activity={focusFrance:data?.focusFrance!==false,homeLanguage:["all","light","themes"].includes(data?.homeLanguage)?data.homeLanguage:"themes",
  countries:Array.isArray(data?.countries)?data.countries.filter(id=>Object.hasOwn(regions,id)):[],levels:data?.levels||{},muted:Array.isArray(data?.muted)?data.muted:[],view:data?.view,week:data?.week,positions:data?.positions,gem:data?.gem};
  for(const k of ["reads","folders","less"])activity[k]=Array.isArray(data?.[k])?data[k]:[];
  shelf="all";
@@ -848,7 +873,7 @@ function trends(items){
  return result;
 }
 function renderRadar(){
- groups=trends(recentFirst(currentArticles().filter(allowed31),false,true));
+ groups=trends(recentFirst(currentArticles().filter(a=>allowed31(a)&&frontPage(a)),false,true));
  radarZone.innerHTML=`<h1>Radar</h1><p>Sujets repris par plusieurs sources depuis 72 h</p>
  <button id="weekend3">Ce week-end à Paris <b>↗</b></button>
  ${groups.map((g,i)=>`<details ${i===0?"open":""}><summary>${escapeHTML(g.name)} <small>${g.sources} sources</small></summary>${g.items.map((a,j)=>`<button data-group="${i}" data-story="${j}"><small>${escapeHTML(a.source)} · ${publicationAge(a)}</small>${escapeHTML(a.title)}</button>`).join("")}</details>`).join("")||"<p>Aucun sujet commun pour le moment.</p>"}`;
@@ -903,8 +928,8 @@ function edition3(list,q){
  if(radar){renderRadar();controls.hidden=true;return []}
  if(!home)return list;
  const pool=list.filter(a=>webLink(a.url)&&publicationTime(a)>Date.now()-7*24*hour);
- const photos=pool.filter(a=>(activity.mix==="all"||editionFilter==="en"||a.language!=="en")&&webLink(a.image)&&!lostPhotos.has(a.image)&&!a.type);
- const scenic=photos.filter(a=>["Voyage","Paris","Design"].includes(a.category)&&publicationTime(a)>Date.now()-48*hour);
+ const photos=pool.filter(a=>(activity.homeLanguage==="all"||editionFilter==="en"||a.language!=="en")&&webLink(a.image)&&!lostPhotos.has(a.image)&&!a.type);
+ const scenic=photos.filter(a=>(activity.focusFrance?franceRelevance(a)>0:["Voyage","Paris","Design"].includes(a.category))&&publicationTime(a)>Date.now()-48*hour);
  scenic.sort((a,b)=>Number(b.category==="Voyage")-Number(a.category==="Voyage")||Number(a.title.length>80)-Number(b.title.length>80));
  const prev=slideIndex>0?slides[slideIndex]:null;
  slides=topPicks(settings().chrono?photos:[...scenic,...photos],3);
@@ -1053,7 +1078,9 @@ publisherPanel.id="sources31";
 $(".preference-section").before(publisherPanel);
 $(".preference-section fieldset").hidden=true;
 publisherPanel.innerHTML=`<details><summary>International et pays</summary>
- <label>Anglophones à la une<select id="mixPicker"><option value="light">1 sur 5 max.</option><option value="themes">Hors de la une</option><option value="all">Sans limite</option></select></label>
+ <label>Priorité à la France<input id="focusFrance" type="checkbox"></label>
+ <p>À la une et dans Radar, privilégie la France et Paris. Les sujets étrangers identifiés sans lien avec la France restent dans Thèmes.</p>
+ <label>Anglophones à la une<select id="mixPicker"><option value="light">1 sur 5 max.</option><option value="themes">Thèmes uniquement</option><option value="all">Sans limite</option></select></label>
  <p>Les articles traduits restent disponibles dans Thèmes et via le filtre « Traduites ».</p>
  <label>Pays à masquer<select id="placePicker"></select></label>
  <div id="hiddenPlaces"></div>
@@ -1068,7 +1095,8 @@ $("#hiddenPlaces").addEventListener("click",e=>{
  showCountries();storeActivity();render(true);
 });
 function showSources31(){
- $("#mixPicker").value=activity.mix;
+ $("#focusFrance").checked=activity.focusFrance;
+ $("#mixPicker").value=activity.homeLanguage;
  showCountries();
  document.querySelectorAll("[data-priority]").forEach(s=>s.value=level31(topics31[Number(s.dataset.priority)]));
  const names=new Map();
@@ -1086,7 +1114,8 @@ function showSources31(){
 $("#sourceSearch31").addEventListener("input",showSources31);
 publisherPanel.addEventListener("change",e=>{
  const field=e.target;
- if(field.id==="mixPicker")activity.mix=field.value;
+ if(field.id==="focusFrance")activity.focusFrance=field.checked;
+ else if(field.id==="mixPicker")activity.homeLanguage=field.value;
  else if(field.id==="placePicker"&&Object.hasOwn(regions,field.value)){
   activity.countries.push(field.value);showCountries();
  }else if(field.dataset.priority!==undefined){
@@ -1109,7 +1138,7 @@ picker31.addEventListener("change",e=>{
  clearSearchTerm();mode="";category=e.target.value;creator=destination="Tout";tab="explore";render();
 });
 $("#filterBox").insertAdjacentHTML("afterbegin",'<label>Sources<select id="locale31"><option value="all">Toutes</option><option value="fr">Francophones</option><option value="en">Traduites</option></select></label>');
-$("#locale31").addEventListener("change",e=>{editionFilter=e.target.value});
+$("#locale31").addEventListener("change",e=>{editionFilter=e.target.value;if(editionFilter==="en"&&activity.homeLanguage==="themes"&&tab==="feed")tab="explore"});
 appearance.textContent+=`
 #hiddenPlaces{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 #hiddenPlaces button{background:var(--paper);color:inherit;border:1px solid var(--orange);border-radius:24px;padding:8px 12px;min-height:42px}
@@ -1223,12 +1252,15 @@ function render(keepPosition=false){
  const anchorKey=anchor&&articleKey(displayed[Number(anchor.dataset.index)]);
  const anchorTop=anchor?.getBoundingClientRect().top;
  const q=query.trim();
+ const onHome=tab==="feed"&&category==="Tout"&&!q;
+ if(onHome&&activity.homeLanguage==="themes"&&editionFilter==="en")editionFilter="all";
+ $("#locale31").value=editionFilter;
  showShelf(q);syncControls(q);
  let list;
  if(q)list=searchEverywhere(q);
  else if(tab==="saved")list=shelfItems();
  else{
-  list=allArticles().filter(a=>allowed31(a)&&(editionFilter==="all"||(a.language||"fr")===editionFilter)&&(category==="Tout"||a.category===category)&&
+  list=allArticles().filter(a=>allowed31(a)&&(!onHome||frontPage(a))&&(editionFilter==="all"||(a.language||"fr")===editionFilter)&&(category==="Tout"||a.category===category)&&
     (category!=="Voyage"||destination==="Tout"||a.destination===destination)&&
     (creator==="Tout"||a.creator===creator||a.source===creator||(creator==="François-Régis Gaudry"&&a.source==="France Inter")));
   list=recentFirst(timeFilter(list),!settings().chrono&&!mode,category==="Tout");
