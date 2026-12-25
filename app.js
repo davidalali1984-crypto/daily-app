@@ -545,11 +545,34 @@ function readerCopy(a,text,kind){
  $("#summary3").innerHTML=summary?"<summary>En bref · phrases clés</summary>"+escapeHTML(summary):"";
  if(!["video","audio"].includes(a.type))logReading(a,text);
 }
+const feedReaders=new Set(["The Verge","WIRED","Ars Technica","TechCrunch","MacRumors","Les Numériques","MacGeneration","01net","MIT Technology Review","The Guardian Tech","Sprudge","Perfect Daily Grind","Daily Coffee News","European Coffee Trip","Eater","Food52","Bon Appétit","Le Fooding","750g","Serious Eats","The Guardian Food","Papilles et Pupilles","The Kitchn","Paris Secret","Sortir à Paris","Do It In Paris","Enlarge Your Paris","Paris la Douce","Le Parisien Paris","ParisBouge","Dezeen","ArchDaily","designboom","Wallpaper*","Dwell","Hypebeast","Highsnobiety","GQ","Vogue Business","The Business of Fashion","FashionNetwork","Vogue","The Guardian Fashion","Bonnegueule","Esquire","Retail Dive","LSA","Les Échos","Forbes France","Forbes","Modern Retail","Retail Gazette","Retail TouchPoints","Le Monde Économie","BBC Business","Condé Nast Traveler","Lonely Planet","Travel + Leisure","The Guardian Travel","The Points Guy","Voyageurs du Monde","Routard","Konbini","Première","Télérama","Les Inrockuptibles","France Culture","New York Magazine","Variety","IndieWire","Actualitté","The Guardian Film","Courrier international","France 24","franceinfo","Le Monde International","RFI","BBC World","The Guardian World","Al Jazeera","Bangkok Post","The Thaiger","Khaosod English","Thai PBS World","Coconuts Bangkok","BBC Asia","Thaïlande-Fr","Gavroche Thaïlande","The Guardian Thailand","CNRS Le journal","Futura","Le Monde Sciences","NASA","ScienceDaily","New Scientist","Quanta Magazine","Architectural Digest","ELLE Decor","Apartment Therapy","Design Milk","Dezeen Interiors","Planète Déco","Remodelista","PetaPixel","DPReview","Fstoppers","Phototrend","The Phoblographer","35mmc","Automobile Propre","Caradisiac","Weelz!","Electrek","Bike EXIF","The Drive","Reporterre","Vert","Le Monde Planète","Grist","Carbon Brief","The Guardian Environment","The Conversation France","Le Monde Société","Sciences Humaines","Psyche","Psychology Today","The Guardian Parents","Men’s Health","Rolling Stone","Pitchfork","NME","Tsugi","Radio Nova","Bandcamp Daily","Maddyness","Les Échos Entrepreneurs","TechCrunch Startups","Entrepreneur","J'aime les startups","Sifted","Spoon & Tamago","Colossal","Craftsmanship","Handmade Charlotte","Core77","The Craftsmanship Initiative","The Guardian Long Read","Aeon","Longreads","The New Yorker","Le Monde Les Décodeurs","La Vie des idées","iPhoneAddict","KultureGeek","Numerama","Frandroid","Paris ZigZag","Generation Voyage","Le Figaro Voyage","Journal du Design","FrenchWeb","Le Monde Cinéma","Le Monde Musiques"]);
 async function loadAllowedText(a){
- if(!webLink(a.url).startsWith("https:"))return;
+ if(!webLink(a.url))return;
  const task=readerRequest=new AbortController();
- const timer=setTimeout(()=>task.abort(),6500);
+ const timer=setTimeout(()=>task.abort(),9000);
+ const english=a.language==="en";
+ const current=()=>task===readerRequest&&reading===a&&!task.signal.aborted;
+ const present=(text,label)=>{
+  if(!current()||text.length<=(english?(a.originalDescription||""):availableText(a)).length+100)return false;
+  if(english){
+   $("#englishBody").textContent=text;
+   $("#englishLabel").textContent="Lire le texte en anglais";
+   $("#original31").open=true;
+  }else readerCopy(a,text,label);
+  restoreParagraph(a);return true;
+ };
  try{
+  if(feedReaders.has(a.source)){
+   try{
+    const response=await fetch("/api/reader?source="+encodeURIComponent(a.source),{signal:task.signal});
+    if(response.ok){
+     const data=await response.json();
+     const entry=data.items.find(row=>headlineUrl(row.url)===headlineUrl(a.url));
+     if(entry&&present(entry.text,"Texte du flux"))return;
+    }
+   }catch{}
+  }
+  if(!current()||!webLink(a.url).startsWith("https:"))return;
   const res=await fetch(a.url,{mode:"cors",credentials:"omit",referrerPolicy:"no-referrer",signal:task.signal});
   if(!res.ok||!res.headers.get("content-type")?.includes("text/html")||Number(res.headers.get("content-length"))>2500000)return;
   const html=await res.text();
@@ -561,9 +584,12 @@ async function loadAllowedText(a){
   const paragraphs=[...body.querySelectorAll("p,h2,h3")].map(n=>n.textContent.trim()).filter(Boolean);
   const text=[...new Set(paragraphs)].join("\n\n");
   if(paragraphs.length>=3&&text.length>availableText(a).length+120){
-   readerCopy(a,text,"Texte disponible");restoreParagraph(a);
+   present(text,"Texte disponible");
   }
- }catch{}finally{clearTimeout(timer)}
+ }catch{}finally{
+  clearTimeout(timer);
+  if(task===readerRequest&&reading===a)$("#readerProgress").hidden=true;
+ }
 }
 function restoreParagraph(a){
  const y=activity.positions?.find(p=>p.key===articleKey(a))?.y;
@@ -575,14 +601,14 @@ function bookmark(){
  activity.positions=[{key,y:reader.scrollTop},...(activity.positions||[]).filter(p=>p.key!==key)].slice(0,100);
  storeActivity();
 }
-function showFrame(url,video){
+function showVideo(id){
  const frame=document.createElement("iframe");
  frame.title=reading.title;
- frame.setAttribute("sandbox",video?"allow-scripts allow-same-origin allow-presentation":"allow-scripts allow-forms");
+ frame.setAttribute("sandbox","allow-scripts allow-same-origin allow-presentation");
  frame.allow="fullscreen; encrypted-media; picture-in-picture";frame.allowFullscreen=true;
- frame.src=url;
+ frame.src="https://www.youtube-nocookie.com/embed/"+id;
  $("#readingFrame").replaceChildren(frame);
- $("#readingFrame").className=video?"movie":"sourcePage";
+ $("#readingFrame").className="movie";
 }
 function openReader(a){
  reading=a;
@@ -590,32 +616,24 @@ function openReader(a){
  reader.innerHTML=`<div class="readerTools"><button class="text-button" data-rc="close">‹ Retour</button><button data-rc="minus" aria-label="Réduire le texte">A−</button><button data-rc="plus" aria-label="Agrandir le texte">A+</button></div>
  <small>${escapeHTML(a.source||a.label)} · ${escapeHTML(publicationAge(a))}</small>
  <h2 id="readingTitle">${escapeHTML(a.title)}</h2>
- <small id="readingKind"></small><details id="summary3" hidden></details><div id="readingCopy"></div>
- ${a.language==="en"?`<details id="original31"><summary>Traduction automatique · Voir l’anglais</summary><p lang="en"><b>${escapeHTML(a.originalTitle)}</b><br>${escapeHTML(a.originalDescription)}</p></details>`:""}
- <div class="readerLinks">${url?`<a class="text-button" href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">Ouvrir l’original ↗</a>`:""}
- ${!video&&url.startsWith("https:")?'<button class="chip" data-rc="site">Site dans DAILY</button>':""}</div>
+ <small id="readingKind"></small>
+ <div class="readerLinks">${url?`<a class="sourceLink" href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">${video?"Voir sur YouTube":a.type==="audio"?"Écouter sur le site":a.language==="en"?"Lire sur le site en anglais":"Lire sur le site du média"} ↗</a>`:""}</div>
+ <small id="readerProgress" role="status" hidden>Recherche du texte disponible…</small>
+ <details id="summary3" hidden></details><div id="readingCopy"></div>
+ ${a.language==="en"?`<details id="original31"><summary id="englishLabel">Traduction automatique · Voir l’anglais</summary><p lang="en"><b>${escapeHTML(a.originalTitle)}</b></p><div id="englishBody" lang="en">${escapeHTML(a.originalDescription)}</div></details>`:""}
  <div id="readingFrame"></div>`;
  reader.showModal();reader.scrollTop=0;readingSize(0);
- if(video){$("#readingKind").textContent="Vidéo";showFrame("https://www.youtube-nocookie.com/embed/"+video,true)}
+ if(video){$("#readingKind").textContent="Vidéo";showVideo(video)}
  else{
-  readerCopy(a,availableText(a)||"Aucun extrait fourni. Ouvre l’original pour lire la suite.",a.type==="audio"?"Présentation du podcast":a.language==="en"?(a.description?"Extrait traduit":"Titre traduit"):url?"Extrait":"Découverte");
-  restoreParagraph(a);if(a.type!=="audio"&&a.language!=="en")loadAllowedText(a);
+  readerCopy(a,availableText(a)||"Le média ne fournit pas d’extrait.",a.type==="audio"?"Présentation du podcast":a.language==="en"?(a.description?"Extrait traduit":"Titre traduit"):url?"Extrait":"Découverte");
+  restoreParagraph(a);
+  if(url&&a.type!=="audio"){$("#readerProgress").hidden=false;loadAllowedText(a)}
  }
 }
 reader.addEventListener("click",e=>{
  const cmd=e.target.closest("[data-rc]")?.dataset.rc;
  if(cmd==="close"||e.target===reader)reader.close();
  if(cmd==="plus"||cmd==="minus")readingSize(cmd==="plus"?1:-1);
- if(cmd==="site"){
-  readerRequest?.abort();readerRequest=null;
-  const frame=$("#readingFrame"),active=frame.childElementCount>0;
-  if(active)frame.replaceChildren();
-  else{
-   showFrame(webLink(reading.url),false);
-   frame.insertAdjacentHTML("afterbegin","<small>Si le site bloque l’affichage, ouvre l’original.</small>");
-  }
-  e.target.textContent=active?"Site dans DAILY":"Mode lecture";
- }
 });
 reader.addEventListener("scroll",()=>{clearTimeout(readerTimer);readerTimer=setTimeout(bookmark,350)},{passive:true});
 window.addEventListener("pagehide",bookmark);
@@ -650,7 +668,10 @@ body:has(#dailyReader[open]){overflow:hidden}
 .readerLinks{flex-wrap:wrap;margin:12px 0 18px}
 #readingFrame iframe{display:block;width:100%;border:0;border-radius:12px}
 .movie iframe{aspect-ratio:16/9}
-.sourcePage iframe{height:60dvh;background:white}
+#dailyReader .sourceLink{display:flex;align-items:center;justify-content:center;text-align:center;min-height:46px;width:100%;padding:10px 12px;color:#14100d;background:#ff762e;border-radius:14px;font-weight:800;font-size:15px;text-decoration:none}
+#dailyReader #englishBody{white-space:pre-line;font-size:var(--reading);line-height:1.7;color:var(--ink)}
+#dailyReader #readerProgress{margin:8px 0}
+#dailyReader .readerLinks:empty{display:none}
 #articleGrid .article-image{aspect-ratio:16/9;object-position:50% 40%;background-color:var(--green)}
 #articleGrid .movieCard .article-image{object-fit:contain!important;background-color:#111}
 #articleGrid .article-card{position:relative}
@@ -1415,4 +1436,5 @@ persist();render(true);
 if(!currentArticles().some(a=>a.url))grid.innerHTML=Array(3).fill('<div class="article-card" aria-hidden="true"><div class="article-image waiting22"></div></div>').join("");
 refreshFeeds().then(()=>{if(accountUser)syncFavorites(accountUser)});
 if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+
 
