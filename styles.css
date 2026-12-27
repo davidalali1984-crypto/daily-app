@@ -96,3 +96,42 @@ body{background:radial-gradient(circle at 8% 8%,#dce8f4 0,transparent 28%),radia
 .account-subtitle+p{font-size:13px;margin:0}
 @media(max-width:600px){.greeting{align-items:flex-end}.digital-clock{font-size:19px;padding:9px 11px}.greeting h1{font-size:clamp(25px,7vw,33px)}.account-dialog{padding:24px}}
 @media(max-width:370px){.greeting-heading{gap:8px}.greeting h1{font-size:clamp(23px,7vw,26px)}.digital-clock{font-size:16px;padding:8px}}
+
+/* DAILY — layout follows available space, including resized iOS windows. */
+@media (max-width: 380px) {
+  html[data-theme] [data-screen=home] .topbar .brand {font-size:48px}
+  #cover3 .leadOpen strong {font-size:26px}
+  html #dailyReader .readerTools {padding-inline:6px;gap:2px}
+  html #dailyReader .readerTools strong {font-size:19px}
+  html[data-theme] #articleGrid .article-card {gap:10px}
+  html[data-theme] #articleGrid h3 button {overflow-wrap:anywhere}
+}
+@media (min-width:600px) {
+  html[data-theme] .app-shell {max-width:1060px}
+  html[data-theme] .app-shell #articleGrid {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;
+  }
+  html[data-theme] #articleGrid .article-content h3 {font-size:clamp(16px,2vw,19px);overflow-wrap:anywhere}
+  html[data-theme] #articleGrid .article-card {min-width:0}
+  html[data-theme] #cover3:not(.blank) {height:clamp(420px,53svh,600px)}
+  html[data-theme] #dailyReader .readerPage {max-width:68ch;margin:auto}
+  html[data-theme] #dailyReader .readerPhoto {max-height:38dvh}
+}
+@media (min-width:720px) and (min-height:440px) and (orientation:landscape) {
+  html[data-theme] .app-shell[data-screen=home]:has(#cover3:not(.blank)) {
+    --split:46vw;max-width:none;padding-left:calc(var(--split) + 22px);
+    padding-right:max(20px,env(safe-area-inset-right));padding-top:env(safe-area-inset-top);
+  }
+  html[data-theme] .app-shell {
+    --edge:max(20px,env(safe-area-inset-left));
+  }
+  html[data-theme] [data-screen=home]:has(#cover3:not(.blank)) #cover3:not(.blank) {position:fixed;inset:0 auto auto 0;margin:0;width:var(--split);height:100dvh;border-radius:0}
+  html[data-theme] [data-screen=home]:has(#cover3:not(.blank)) .topbar {position:fixed!important;left:var(--edge);right:calc(100vw - var(--split) + 16px)}
+  html[data-theme] [data-screen=home]:has(#cover3:not(.blank)) .topbar .brand {font-size:clamp(44px,6vw,66px)}
+  html[data-theme] [data-screen=home]:has(#cover3:not(.blank)) .greeting {position:fixed;left:var(--edge);top:calc(env(safe-area-inset-top) + clamp(68px,9vw,92px));max-width:calc(var(--split) - var(--edge) - 12px)}
+  html[data-theme] [data-screen=home]:has(#cover3:not(.blank)) .greeting h1 {font-size:24px}
+  html[data-theme] [data-screen=home]:has(#cover3:not(.blank)) .lead3 {left:var(--edge);bottom:calc(6px + env(safe-area-inset-bottom))}
+  html[data-theme] [data-screen=home]:has(#cover3:not(.blank)) .leadOpen strong {font-size:clamp(26px,3.6vw,42px)}
+  html[data-theme] [data-screen=home]:has(#cover3:not(.blank)) #articleGrid {display:block}
+  html[data-theme] [data-screen=home]:has(#cover3:not(.blank)) .bottom-nav {left:calc(50% + var(--split)/2);width:min(420px,calc(100% - var(--split) - 36px))}
+}
