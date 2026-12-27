@@ -135,3 +135,27 @@ body{background:radial-gradient(circle at 8% 8%,#dce8f4 0,transparent 28%),radia
   html[data-theme] [data-screen=home]:has(#cover3:not(.blank)) #articleGrid {display:block}
   html[data-theme] [data-screen=home]:has(#cover3:not(.blank)) .bottom-nav {left:calc(50% + var(--split)/2);width:min(420px,calc(100% - var(--split) - 36px))}
 }
+
+/* Keep the compact reader controls clear of the upper-right camera. */
+@media (max-width: 599px) and (orientation: portrait) {
+  html[data-theme] #dailyReader .readerTools {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(76px, env(safe-area-inset-right));
+    gap: 6px;
+  }
+  html[data-theme] #dailyReader .readerTools > form {
+    order: -1;
+    margin: 0 4px 0 0;
+  }
+  html[data-theme] #dailyReader .readerTools button {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  html[data-theme] #dailyReader .readerTools strong {font-size: 19px}
+}
+@media (max-width: 339px) and (orientation: portrait) {
+  html[data-theme] #dailyReader .readerTools strong {display: none}
+  html[data-theme] #dailyReader .readerTools > form {margin-right: auto}
+}
