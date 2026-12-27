@@ -159,3 +159,53 @@ body{background:radial-gradient(circle at 8% 8%,#dce8f4 0,transparent 28%),radia
   html[data-theme] #dailyReader .readerTools strong {display: none}
   html[data-theme] #dailyReader .readerTools > form {margin-right: auto}
 }
+
+/* Compact portrait: keep controls outside the upper-right status area. */
+@media (max-width:599px) and (orientation:portrait) {
+  html[data-theme] {
+    --camera-space:max(84px,env(safe-area-inset-right));
+    --dock-offset:max(10px,env(safe-area-inset-bottom));
+    scroll-padding-block: max(24px,env(safe-area-inset-top)) calc(78px + var(--dock-offset));
+  }
+  html[data-theme] .app-shell .topbar {
+    padding-top:calc(10px + env(safe-area-inset-top));
+    padding-right:calc(var(--camera-space) - 20px);
+    gap:4px;
+  }
+  html[data-theme] .app-shell .topbar .brand {
+    font-size:clamp(34px,10.6vw,50px);
+    letter-spacing:-.06em;
+    -webkit-text-stroke:1.5px;
+  }
+  html[data-theme] .app-shell .topbar #find3,
+  html[data-theme] .app-shell .topbar #profileBtn {
+    flex:0 0 44px;width:44px;height:44px;min-height:44px;
+  }
+  html[data-theme] .app-shell[data-screen=home] .greeting {
+    top:calc(66px + env(safe-area-inset-top));right:var(--camera-space);
+  }
+  html[data-theme] .app-shell .greeting h1 {font-size:clamp(20px,5.4vw,25px)}
+  html[data-theme] .app-shell #todayLabel {font-size:13px;margin:5px 0}
+  html[data-theme] #cover3:not(.blank) {
+    height:clamp(calc(322px + env(safe-area-inset-top)),49svh,460px);
+  }
+  html[data-theme] #cover3 .leadOpen strong {
+    font-size:clamp(21px,5.35vw,25px);line-height:1.09;
+    letter-spacing:-.65px;-webkit-line-clamp:4;overflow-wrap:anywhere;
+  }
+  html[data-theme] #cover3 .leadOpen small {font-size:10px;letter-spacing:1px}
+  html[data-theme] #cover3 .dots3 {height:40px;margin-left:-14px}
+  html[data-theme] #cover3 .dots3 button {width:38px}
+  html[data-theme] #cover3 .leadSave {bottom:40px;min-width:44px}
+  html[data-theme] [data-screen=home] #edition {padding-top:6px}
+  html[data-theme] [data-screen=home] #filterToggle {min-height:44px}
+  html[data-theme] [data-screen=home] #articleGrid .article-card {padding:12px 0;min-height:100px}
+  html[data-theme] .app-shell .bottom-nav {bottom:var(--dock-offset);padding:4px}
+  html[data-theme] .app-shell .bottom-nav .bottom-item {min-height:46px;gap:2px}
+  html[data-theme] #accountDialog {
+    margin-top:auto;margin-bottom:12px;
+    max-height:calc(100dvh - 174px);
+    padding-top:52px;
+  }
+  html[data-theme] #accountDialog .account-close {top:6px;right:10px;width:44px;height:44px}
+}
