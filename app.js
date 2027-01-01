@@ -825,14 +825,44 @@ cover.id="cover3";radarZone.id="radar3";
 $(".greeting").before(cover);
 $(".search-wrap").before(radarZone);
 let slides=[],slideIndex=0,groups=[],touch3;
-function topPicks(items,n){
- const out=[],seen=new Set(),sources=new Set();
- for(const a of items){
-  if(seen.has(a.category)||sources.has(a.source))continue;
-  out.push(a);seen.add(a.category);sources.add(a.source);if(out.length===n)return out;
+let coverRound=Math.floor(Date.now()/1800000);
+function coverImage(a){
+ return lostPhotos.has(a.image)?"":webLink(a.image);
+}
+function pickCovers(list,now){
+ const chrono=settings().chrono;
+ const seen=new Set(),pool=[];
+ for(const a of list){
+  const time=publicationTime(a);
+  if(!webLink(a.url)||time<=now-7*24*hour||time>now+5*60000)continue;
+  if(a.language==="en"&&activity.homeLanguage!=="all"&&editionFilter!=="en")continue;
+  const key=articleKey(a);
+  if(seen.has(key))continue;
+  seen.add(key);
+  const age=(now-time)/hour;
+  pool.push({a,time,read:rankedReads.has(key),photo:!!coverImage(a),band:age<6?0:age<24?1:age<48?2:3});
  }
- for(const a of items)if(!out.includes(a)&&out.length<n)out.push(a);
- return out;
+ pool.sort((x,y)=>chrono?y.time-x.time:
+  x.band-y.band||x.read-y.read||y.photo-x.photo||y.time-x.time);
+ const picks=[];
+ while(pool.length&&picks.length<3){
+  let index=0;
+  if(!chrono&&picks.length){
+   // Vary secondary stories only among equally fresh candidates.
+   const first=pool[0],choices=[];
+   let best=-1;
+   for(let i=0;i<pool.length&&i<12;i++){
+    const p=pool[i];
+    if(p.band!==first.band||p.read!==first.read||p.photo!==first.photo||first.time-p.time>6*hour)break;
+    const score=2*Number(!picks.some(a=>a.source===p.a.source))+Number(!picks.some(a=>a.category===p.a.category));
+    if(score>best){best=score;choices.length=0}
+    if(score===best)choices.push(i);
+   }
+   index=choices[coverRound%Math.min(choices.length,5)];
+  }
+  picks.push(pool.splice(index,1)[0].a);
+ }
+ return picks;
 }
 // Extractive TextRank over sentences with shared content words.
 function condensed(text){
@@ -887,7 +917,9 @@ function displayCover(){
  const liked=saved.includes(a.id);
  const short=a.title.split(/\s+[:：]\s+/)[0];
  const headline=short.length>=16&&a.title.length>68?short:a.title;
- cover.innerHTML=`<img fetchpriority="high" src="${escapeHTML(webLink(a.image))}" alt=""><div class="lead3">
+ const photo=coverImage(a);
+ const picture=photo?`<img fetchpriority="high" src="${escapeHTML(photo)}" alt="">`:"";
+ cover.innerHTML=`${picture}<div class="lead3">
  <button class="leadOpen" data-action="read"><small>${escapeHTML(a.category)}　·　${publicationAge(a)}</small><strong>${escapeHTML(headline)}</strong></button>
  <button class="leadSave" data-action="save" aria-label="${liked?"Retirer des favoris":"Garder"}">${icon("save",liked)}</button>
  <div class="dots3">${slides.map((_,i)=>`<button data-slide="${i}" aria-label="Couverture ${i+1}" aria-pressed="${i===slideIndex}"></button>`).join("")}</div></div>`;
@@ -896,11 +928,12 @@ cover.addEventListener("error",e=>{if(e.target.matches("img")&&e.target.isConnec
  const a=slides[slideIndex];
  if(!a||webLink(a.image)!==e.target.src)return;
  lostPhotos.add(a.image);e.target.hidden=true;
- if(lostPhotos.size<=6)render(true);
+ // Keep the story and its pagination usable on the gradient background.
  }},true);
+cover.addEventListener("touchcancel",()=>{touch3=null},{passive:true});
 cover.addEventListener("touchstart",e=>{touch3=e.touches.length===1?e.touches[0]:null},{passive:true});
 cover.addEventListener("touchend",e=>{
- if(!touch3||slides.length<2)return;
+ if(!touch3||slides.length<2){touch3=null;return}
  const t=e.changedTouches[0],dx=t.clientX-touch3.clientX,dy=t.clientY-touch3.clientY;touch3=null;
  if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5){
   slideIndex=(slideIndex+(dx<0?1:-1)+slides.length)%slides.length;displayCover();
@@ -927,12 +960,8 @@ function edition3(list,q){
  cover.hidden=!home;radarZone.hidden=!radar;
  if(radar){renderRadar();controls.hidden=true;return []}
  if(!home)return list;
- const pool=list.filter(a=>webLink(a.url)&&publicationTime(a)>Date.now()-7*24*hour);
- const photos=pool.filter(a=>(activity.homeLanguage==="all"||editionFilter==="en"||a.language!=="en")&&webLink(a.image)&&!lostPhotos.has(a.image)&&!a.type);
- const scenic=photos.filter(a=>(activity.focusFrance?franceRelevance(a)>0:["Voyage","Paris","Design"].includes(a.category))&&publicationTime(a)>Date.now()-48*hour);
- scenic.sort((a,b)=>Number(b.category==="Voyage")-Number(a.category==="Voyage")||Number(a.title.length>80)-Number(b.title.length>80));
  const prev=slideIndex>0?slides[slideIndex]:null;
- slides=topPicks(settings().chrono?photos:[...scenic,...photos],3);
+ slides=pickCovers(list,Date.now());
  slideIndex=Math.max(0,slides.findIndex(a=>a.id===prev?.id));
  displayCover();
  if(!slides.length)return list;
@@ -1070,9 +1099,14 @@ async function loadInternational(){
   return ["édition internationale"];
  }finally{clearTimeout(timer)}
 }
-document.addEventListener("visibilitychange",()=>{
- if(!document.hidden&&!refreshInProgress&&Date.now()-lastEditionCheck>=2*hour&&!reader.open&&!$("#accountDialog").open)refreshFeeds();
-});
+function checkFreshFeeds(){
+ if(document.hidden||refreshInProgress||Date.now()-lastEditionCheck<30*60000)return;
+ if(tab!=="feed"||query||category!=="Tout"||document.querySelector("dialog[open]")||touch3)return;
+ refreshFeeds();
+}
+document.addEventListener("visibilitychange",checkFreshFeeds);
+window.addEventListener("pageshow",checkFreshFeeds);
+setInterval(checkFreshFeeds,60000);
 const publisherPanel=document.createElement("section");
 publisherPanel.id="sources31";
 $(".preference-section").before(publisherPanel);
@@ -1379,6 +1413,9 @@ async function refreshFeeds(manual=false){
  if(manual){
   try{previousVisit=Number(localStorage.getItem("daily-visit-v2"))||previousVisit}catch{}
  }
+ coverRound=Math.max(coverRound+1,Math.floor(started/1800000));
+ slideIndex=0;
+ lostPhotos.clear();
  rankedReads=new Set(opened);batchComplete=true;
  render(!manual);
  restoreReturn();
